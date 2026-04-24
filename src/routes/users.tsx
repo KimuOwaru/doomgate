@@ -193,7 +193,32 @@ function UsersTab() {
           </Card>
 
           <Card className="p-4 space-y-3">
-            <h3 className="font-semibold flex items-center gap-2"><Package className="h-4 w-4" /> Inventário</h3>
+            <h3 className="font-semibold">Editar conta</h3>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <Label>Tipo de conta</Label>
+                <Select value={editForm.account_type} onValueChange={(v) => setEditForm({ ...editForm, account_type: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="personal">Pessoal</SelectItem>
+                    <SelectItem value="corporate">Corporativa</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div><Label>Nick Roblox</Label><Input value={editForm.roblox_username} onChange={(e) => setEditForm({ ...editForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+              <div className="sm:col-span-2"><Label>Nome de exibição</Label><Input value={editForm.display_name} onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })} /></div>
+            </div>
+            <Button onClick={saveEdit} size="sm"><Save className="h-4 w-4 mr-1" /> Salvar conta</Button>
+          </Card>
+
+          <Card className="p-4 space-y-3">
+            <h3 className="font-semibold flex items-center gap-2"><KeyRound className="h-4 w-4" /> Alterar senha</h3>
+            <div className="flex items-end gap-2">
+              <div className="flex-1"><Label>Nova senha</Label><Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} /></div>
+              <Button onClick={changePwd}>Aplicar</Button>
+            </div>
+          </Card>
+
             <div className="grid sm:grid-cols-3 gap-2 items-end">
               <div className="sm:col-span-2">
                 <Label>Produto</Label>
