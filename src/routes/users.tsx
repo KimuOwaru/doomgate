@@ -211,7 +211,11 @@ function UsersTab() {
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label>Nick Roblox</Label><Input value={editForm.roblox_username} onChange={(e) => setEditForm({ ...editForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+              {editForm.account_type === "personal" ? (
+                <div><Label>Nick Roblox</Label><Input value={editForm.roblox_username} onChange={(e) => setEditForm({ ...editForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+              ) : (
+                <div><Label>Nome do Bank (Roblox)</Label><Input value={editForm.roblox_bank} onChange={(e) => setEditForm({ ...editForm, roblox_bank: e.target.value })} placeholder="opcional" /></div>
+              )}
               <div className="sm:col-span-2"><Label>Nome de exibição</Label><Input value={editForm.display_name} onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })} /></div>
             </div>
             <Button onClick={saveEdit} size="sm"><Save className="h-4 w-4 mr-1" /> Salvar conta</Button>
