@@ -219,6 +219,8 @@ function UsersTab() {
             </div>
           </Card>
 
+          <Card className="p-4 space-y-3">
+            <h3 className="font-semibold flex items-center gap-2"><Package className="h-4 w-4" /> Inventário</h3>
             <div className="grid sm:grid-cols-3 gap-2 items-end">
               <div className="sm:col-span-2">
                 <Label>Produto</Label>
