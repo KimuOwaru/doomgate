@@ -46,9 +46,9 @@ export const logout = createServerFn({ method: "POST" }).handler(async () => {
   return { ok: true };
 });
 
-async function fetchRobloxBalance(robloxUsername: string): Promise<number | null> {
+async function fetchRobloxMoney(table: "users" | "banks", column: "user" | "bank", value: string): Promise<number | null> {
   try {
-    const url = `https://arwricmiwnrwwoflypml.supabase.co/rest/v1/users?user=eq.${encodeURIComponent(robloxUsername)}&select=money`;
+    const url = `https://arwricmiwnrwwoflypml.supabase.co/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}&select=money`;
     const r = await fetch(url, {
       headers: {
         apikey: "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
