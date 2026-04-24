@@ -42,9 +42,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <AuthProvider>
-      <AppShell />
       <Toaster theme="dark" position="top-right" richColors />
-      <Outlet />
+      <AppShell />
     </AuthProvider>
   );
 }

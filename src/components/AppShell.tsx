@@ -1,4 +1,4 @@
-import { Link, useRouter, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useRouter } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth-context";
 import { useEffect, useState } from "react";
 import { getSiteSettings } from "@/lib/api.functions";
@@ -8,25 +8,28 @@ import { Sun, Moon, LogOut, Store, Package, MessageCircle, Users, Settings, Rece
 export function AppShell() {
   const { user, loading, logout, setTheme } = useAuth();
   const router = useRouter();
+  const location = useLocation();
   const [branding, setBranding] = useState<{ site_name: string; logo_url: string | null }>({ site_name: "Anything", logo_url: null });
+  const isPublicRoute = location.pathname.startsWith("/login") || location.pathname.startsWith("/register");
 
   useEffect(() => {
     getSiteSettings().then((b) => setBranding({ site_name: b.site_name, logo_url: b.logo_url ?? null }));
   }, []);
 
   useEffect(() => {
-    if (!loading && !user) {
-      const path = window.location.pathname;
-      if (!path.startsWith("/login") && !path.startsWith("/register")) {
-        router.navigate({ to: "/login" });
-      }
+    if (!loading && !user && !isPublicRoute) {
+      router.navigate({ to: "/login" });
     }
-  }, [loading, user, router]);
+  }, [isPublicRoute, loading, user, router]);
 
   if (loading) {
     return <div className="grid min-h-screen place-items-center text-muted-foreground">Carregando...</div>;
   }
-  if (!user) return <Outlet />;
+
+  if (!user) {
+    if (isPublicRoute) return <Outlet />;
+    return <div className="grid min-h-screen place-items-center text-muted-foreground">Redirecionando...</div>;
+  }
 
   const nav: Array<{ to: string; label: string; Icon: typeof Store; show: boolean }> = [
     { to: "/", label: "Loja", Icon: Store, show: true },
@@ -84,7 +87,6 @@ export function AppShell() {
         </div>
       </aside>
 
-      {/* Mobile top bar */}
       <div className="md:hidden fixed top-0 inset-x-0 z-30 bg-sidebar border-b border-sidebar-border px-3 py-2 flex items-center gap-2 overflow-x-auto">
         {branding.logo_url ? (
           <img src={branding.logo_url} alt="" className="h-7 w-7 rounded-md object-cover" />
@@ -94,9 +96,13 @@ export function AppShell() {
         <span className="font-bold text-sm">{branding.site_name}</span>
         <div className="flex-1 flex gap-1 overflow-x-auto">
           {nav.filter((n) => n.show).map(({ to, label, Icon }) => (
-            <Link key={to} to={to} className="px-2 py-1 rounded text-xs flex items-center gap-1 text-sidebar-foreground hover:bg-sidebar-accent shrink-0"
+            <Link
+              key={to}
+              to={to}
+              className="px-2 py-1 rounded text-xs flex items-center gap-1 text-sidebar-foreground hover:bg-sidebar-accent shrink-0"
               activeProps={{ className: "px-2 py-1 rounded text-xs flex items-center gap-1 bg-sidebar-accent text-sidebar-accent-foreground shrink-0" }}
-              activeOptions={{ exact: to === "/" }}>
+              activeOptions={{ exact: to === "/" }}
+            >
               <Icon className="h-3 w-3" />{label}
             </Link>
           ))}
