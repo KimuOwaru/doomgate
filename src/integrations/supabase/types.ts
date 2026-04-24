@@ -344,6 +344,7 @@ export type Database = {
           display_name: string | null
           id: string
           password_hash: string
+          roblox_bank: string | null
           roblox_username: string | null
           theme: string
           updated_at: string
@@ -357,6 +358,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           password_hash: string
+          roblox_bank?: string | null
           roblox_username?: string | null
           theme?: string
           updated_at?: string
@@ -370,6 +372,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           password_hash?: string
+          roblox_bank?: string | null
           roblox_username?: string | null
           theme?: string
           updated_at?: string
@@ -601,16 +604,28 @@ export type Database = {
         Args: { _delta: number; _product: string; _user: string }
         Returns: undefined
       }
-      admin_create_profile: {
-        Args: {
-          _account_type?: Database["public"]["Enums"]["account_type"]
-          _credits?: number
-          _password: string
-          _roblox_username?: string
-          _username: string
-        }
-        Returns: string
-      }
+      admin_create_profile:
+        | {
+            Args: {
+              _account_type?: Database["public"]["Enums"]["account_type"]
+              _credits?: number
+              _password: string
+              _roblox_username?: string
+              _username: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _account_type?: Database["public"]["Enums"]["account_type"]
+              _credits?: number
+              _password: string
+              _roblox_bank?: string
+              _roblox_username?: string
+              _username: string
+            }
+            Returns: string
+          }
       admin_set_password: {
         Args: { _new_password: string; _user_id: string }
         Returns: undefined

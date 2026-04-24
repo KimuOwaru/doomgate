@@ -21,7 +21,7 @@ import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save } 
 
 export const Route = createFileRoute("/users")({ component: UsersPage });
 
-type U = { id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null };
+type U = { id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null; roblox_bank: string | null };
 type Cat = { id: string; name: string };
 type Prod = { id: string; name: string };
 type Group = { id: string; name: string; allowed_category_ids: string[]; manage_category_ids: string[]; can_chat: boolean; can_buy: boolean };
@@ -59,9 +59,9 @@ function UsersTab() {
   const [adj, setAdj] = useState({ product: "", delta: "" });
   const [creditDelta, setCreditDelta] = useState("");
   const [pwd, setPwd] = useState("");
-  const [editForm, setEditForm] = useState<{ account_type: string; roblox_username: string; display_name: string }>({ account_type: "personal", roblox_username: "", display_name: "" });
+  const [editForm, setEditForm] = useState<{ account_type: string; roblox_username: string; roblox_bank: string; display_name: string }>({ account_type: "personal", roblox_username: "", roblox_bank: "", display_name: "" });
   const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState({ username: "", password: "", account_type: "personal", roblox_username: "", credits: "0" });
+  const [createForm, setCreateForm] = useState({ username: "", password: "", account_type: "personal", roblox_username: "", roblox_bank: "", credits: "0" });
 
   async function reload() { setUsers(await listUsers({ data: { search } }) as U[]); }
   useEffect(() => { void reload(); }, [search]);
@@ -69,7 +69,7 @@ function UsersTab() {
 
   async function pick(u: U) {
     setSelected(u);
-    setEditForm({ account_type: u.account_type, roblox_username: u.roblox_username ?? "", display_name: u.display_name ?? "" });
+    setEditForm({ account_type: u.account_type, roblox_username: u.roblox_username ?? "", roblox_bank: u.roblox_bank ?? "", display_name: u.display_name ?? "" });
     setPwd("");
     const [m, i] = await Promise.all([getUserMemberships({ data: { user_id: u.id } }), listInventory({ data: { user_id: u.id } })]);
     setMemberships(m as string[]); setInv(i as Inv[]);
@@ -100,10 +100,11 @@ function UsersTab() {
         user_id: selected.id,
         account_type: editForm.account_type as "personal" | "corporate",
         roblox_username: editForm.roblox_username || null,
+        roblox_bank: editForm.roblox_bank || null,
         display_name: editForm.display_name || null,
       } });
       toast.success("Conta atualizada");
-      setSelected({ ...selected, account_type: editForm.account_type, roblox_username: editForm.roblox_username || null, display_name: editForm.display_name || null });
+      setSelected({ ...selected, account_type: editForm.account_type, roblox_username: editForm.roblox_username || null, roblox_bank: editForm.roblox_bank || null, display_name: editForm.display_name || null });
       await reload();
     } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
   }
@@ -119,11 +120,12 @@ function UsersTab() {
         password: createForm.password,
         account_type: createForm.account_type as "personal" | "corporate",
         roblox_username: createForm.roblox_username || null,
+        roblox_bank: createForm.roblox_bank || null,
         credits: Number(createForm.credits) || 0,
       } });
       toast.success("Usuário criado");
       setShowCreate(false);
-      setCreateForm({ username: "", password: "", account_type: "personal", roblox_username: "", credits: "0" });
+      setCreateForm({ username: "", password: "", account_type: "personal", roblox_username: "", roblox_bank: "", credits: "0" });
       await reload();
       const fresh = (await listUsers({ data: { search: createForm.username } })) as U[];
       const created = fresh.find((u) => u.id === r.id);
@@ -151,7 +153,11 @@ function UsersTab() {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label className="text-xs">Nick Roblox (pessoal)</Label><Input value={createForm.roblox_username} onChange={(e) => setCreateForm({ ...createForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+            {createForm.account_type === "personal" ? (
+              <div><Label className="text-xs">Nick Roblox</Label><Input value={createForm.roblox_username} onChange={(e) => setCreateForm({ ...createForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+            ) : (
+              <div><Label className="text-xs">Nome do Bank (Roblox)</Label><Input value={createForm.roblox_bank} onChange={(e) => setCreateForm({ ...createForm, roblox_bank: e.target.value })} placeholder="opcional" /></div>
+            )}
             <div><Label className="text-xs">Saldo inicial</Label><Input type="number" step="0.01" value={createForm.credits} onChange={(e) => setCreateForm({ ...createForm, credits: e.target.value })} /></div>
             <Button size="sm" className="w-full" onClick={createUser}>Criar</Button>
           </div>
@@ -176,7 +182,7 @@ function UsersTab() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-lg font-semibold">@{selected.username}</div>
-                <div className="text-xs text-muted-foreground">{selected.account_type}{selected.roblox_username && ` · roblox: ${selected.roblox_username}`}</div>
+                <div className="text-xs text-muted-foreground">{selected.account_type}{selected.account_type === "personal" && selected.roblox_username && ` · roblox: ${selected.roblox_username}`}{selected.account_type === "corporate" && selected.roblox_bank && ` · bank: ${selected.roblox_bank}`}</div>
               </div>
               <Badge variant="secondary">💰 {Number(selected.credits).toFixed(2)}</Badge>
             </div>
@@ -205,7 +211,11 @@ function UsersTab() {
                   </SelectContent>
                 </Select>
               </div>
-              <div><Label>Nick Roblox</Label><Input value={editForm.roblox_username} onChange={(e) => setEditForm({ ...editForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+              {editForm.account_type === "personal" ? (
+                <div><Label>Nick Roblox</Label><Input value={editForm.roblox_username} onChange={(e) => setEditForm({ ...editForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+              ) : (
+                <div><Label>Nome do Bank (Roblox)</Label><Input value={editForm.roblox_bank} onChange={(e) => setEditForm({ ...editForm, roblox_bank: e.target.value })} placeholder="opcional" /></div>
+              )}
               <div className="sm:col-span-2"><Label>Nome de exibição</Label><Input value={editForm.display_name} onChange={(e) => setEditForm({ ...editForm, display_name: e.target.value })} /></div>
             </div>
             <Button onClick={saveEdit} size="sm"><Save className="h-4 w-4 mr-1" /> Salvar conta</Button>
