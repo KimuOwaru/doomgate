@@ -153,7 +153,11 @@ function UsersTab() {
                 </SelectContent>
               </Select>
             </div>
-            <div><Label className="text-xs">Nick Roblox (pessoal)</Label><Input value={createForm.roblox_username} onChange={(e) => setCreateForm({ ...createForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+            {createForm.account_type === "personal" ? (
+              <div><Label className="text-xs">Nick Roblox</Label><Input value={createForm.roblox_username} onChange={(e) => setCreateForm({ ...createForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+            ) : (
+              <div><Label className="text-xs">Nome do Bank (Roblox)</Label><Input value={createForm.roblox_bank} onChange={(e) => setCreateForm({ ...createForm, roblox_bank: e.target.value })} placeholder="opcional" /></div>
+            )}
             <div><Label className="text-xs">Saldo inicial</Label><Input type="number" step="0.01" value={createForm.credits} onChange={(e) => setCreateForm({ ...createForm, credits: e.target.value })} /></div>
             <Button size="sm" className="w-full" onClick={createUser}>Criar</Button>
           </div>
