@@ -29,7 +29,7 @@ function verify(signed: string | undefined): string | null {
 export function setSessionCookie(userId: string) {
   setCookie(COOKIE_NAME, sign(userId), {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "none",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
     secure: true,
