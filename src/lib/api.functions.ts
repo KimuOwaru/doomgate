@@ -402,6 +402,8 @@ export const sendMoney = createServerFn({ method: "POST" })
       _from: userId, _to: target.id, _amount: data.amount, _note: data.note ?? null,
     });
     if (error) throw new Error(error.message);
+    // Sync Roblox-linked balances after the transfer
+    await Promise.all([syncRobloxFor(userId), syncRobloxFor(target.id)]);
     return { ok: true };
   });
 
