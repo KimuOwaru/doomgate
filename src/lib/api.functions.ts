@@ -3,6 +3,37 @@ import { z } from "zod";
 import { sb } from "./sb";
 import { getSessionUserId } from "./session";
 
+// External Roblox-linked Supabase project (read+write balances)
+const ROBLOX_SB_URL = "https://arwricmiwnrwwoflypml.supabase.co";
+const ROBLOX_SB_KEY = "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9";
+
+async function setRobloxBalance(robloxUsername: string, money: number): Promise<void> {
+  if (!robloxUsername) return;
+  try {
+    const url = `${ROBLOX_SB_URL}/rest/v1/users?user=eq.${encodeURIComponent(robloxUsername)}`;
+    await fetch(url, {
+      method: "PATCH",
+      headers: {
+        apikey: ROBLOX_SB_KEY,
+        Authorization: `Bearer ${ROBLOX_SB_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({ money }),
+    });
+  } catch {
+    // best-effort sync
+  }
+}
+
+async function syncRobloxFor(userId: string): Promise<void> {
+  const { data } = await sb.from("profiles").select("roblox_username, account_type, credits").eq("id", userId).maybeSingle();
+  if (!data) return;
+  if (data.account_type === "personal" && data.roblox_username) {
+    await setRobloxBalance(data.roblox_username, Number(data.credits ?? 0));
+  }
+}
+
 async function requireUser() {
   const id = getSessionUserId();
   if (!id) throw new Error("Não autenticado");
