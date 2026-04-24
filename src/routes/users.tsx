@@ -21,7 +21,7 @@ import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save } 
 
 export const Route = createFileRoute("/users")({ component: UsersPage });
 
-type U = { id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null };
+type U = { id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null; roblox_bank: string | null };
 type Cat = { id: string; name: string };
 type Prod = { id: string; name: string };
 type Group = { id: string; name: string; allowed_category_ids: string[]; manage_category_ids: string[]; can_chat: boolean; can_buy: boolean };
