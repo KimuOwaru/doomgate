@@ -263,7 +263,7 @@ export const listUsers = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false }).limit(200);
     if (data.search?.trim()) q = q.ilike("username", `%${data.search.trim()}%`);
     const { data: rows } = await q;
-    const list = (rows ?? []) as Array<Record<string, unknown> & { id: string; account_type: string; roblox_bank: string | null; credits: number }>;
+    const list = (rows ?? []) as Array<{ id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null; roblox_bank: string | null; created_at: string }>;
     // Refresh corporate balances from external banks table so admin sees source of truth
     await Promise.all(
       list
