@@ -29,18 +29,47 @@ async function patchRoblox(table: "users" | "banks", column: "user" | "bank", va
 async function setRobloxBalance(robloxUsername: string, money: number): Promise<void> {
   return patchRoblox("users", "user", robloxUsername, money);
 }
-async function setRobloxBankBalance(bankName: string, money: number): Promise<void> {
-  return patchRoblox("banks", "bank", bankName, money);
+
+// Read `money` from the external Roblox banks table
+async function fetchRobloxBankMoney(bankName: string): Promise<number | null> {
+  if (!bankName) return null;
+  try {
+    const url = `${ROBLOX_SB_URL}/rest/v1/banks?bank=eq.${encodeURIComponent(bankName)}&select=money&limit=1`;
+    const res = await fetch(url, {
+      headers: { apikey: ROBLOX_SB_KEY, Authorization: `Bearer ${ROBLOX_SB_KEY}` },
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{ money: number | string }>;
+    if (!rows?.length) return null;
+    const v = Number(rows[0].money);
+    return Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
 }
 
+// Pull the corporate balance FROM the Roblox banks table INTO profiles.credits.
+// For corporate accounts, the source of truth is the external `banks.money`.
+async function pullCorporateBalance(userId: string): Promise<number | null> {
+  const { data } = await sb.from("profiles").select("account_type, roblox_bank, credits").eq("id", userId).maybeSingle();
+  if (!data || data.account_type !== "corporate" || !data.roblox_bank) return null;
+  const money = await fetchRobloxBankMoney(data.roblox_bank);
+  if (money === null) return null;
+  if (Number(data.credits ?? 0) !== money) {
+    await sb.from("profiles").update({ credits: money }).eq("id", userId);
+  }
+  return money;
+}
+
+// Push: personal accounts mirror credits -> Roblox `users.money`.
+// Corporate accounts pull money <- Roblox `banks.money` (source of truth).
 async function syncRobloxFor(userId: string): Promise<void> {
   const { data } = await sb.from("profiles").select("roblox_username, roblox_bank, account_type, credits").eq("id", userId).maybeSingle();
   if (!data) return;
-  const money = Number(data.credits ?? 0);
   if (data.account_type === "personal" && data.roblox_username) {
-    await setRobloxBalance(data.roblox_username, money);
+    await setRobloxBalance(data.roblox_username, Number(data.credits ?? 0));
   } else if (data.account_type === "corporate" && data.roblox_bank) {
-    await setRobloxBankBalance(data.roblox_bank, money);
+    await pullCorporateBalance(userId);
   }
 }
 
