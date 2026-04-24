@@ -7,10 +7,10 @@ import { getSessionUserId } from "./session";
 const ROBLOX_SB_URL = "https://arwricmiwnrwwoflypml.supabase.co";
 const ROBLOX_SB_KEY = "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9";
 
-async function setRobloxBalance(robloxUsername: string, money: number): Promise<void> {
-  if (!robloxUsername) return;
+async function patchRoblox(table: "users" | "banks", column: "user" | "bank", value: string, money: number): Promise<void> {
+  if (!value) return;
   try {
-    const url = `${ROBLOX_SB_URL}/rest/v1/users?user=eq.${encodeURIComponent(robloxUsername)}`;
+    const url = `${ROBLOX_SB_URL}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}`;
     await fetch(url, {
       method: "PATCH",
       headers: {
@@ -26,11 +26,21 @@ async function setRobloxBalance(robloxUsername: string, money: number): Promise<
   }
 }
 
+async function setRobloxBalance(robloxUsername: string, money: number): Promise<void> {
+  return patchRoblox("users", "user", robloxUsername, money);
+}
+async function setRobloxBankBalance(bankName: string, money: number): Promise<void> {
+  return patchRoblox("banks", "bank", bankName, money);
+}
+
 async function syncRobloxFor(userId: string): Promise<void> {
-  const { data } = await sb.from("profiles").select("roblox_username, account_type, credits").eq("id", userId).maybeSingle();
+  const { data } = await sb.from("profiles").select("roblox_username, roblox_bank, account_type, credits").eq("id", userId).maybeSingle();
   if (!data) return;
+  const money = Number(data.credits ?? 0);
   if (data.account_type === "personal" && data.roblox_username) {
-    await setRobloxBalance(data.roblox_username, Number(data.credits ?? 0));
+    await setRobloxBalance(data.roblox_username, money);
+  } else if (data.account_type === "corporate" && data.roblox_bank) {
+    await setRobloxBankBalance(data.roblox_bank, money);
   }
 }
 
