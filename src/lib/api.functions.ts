@@ -320,12 +320,11 @@ export const adminCreateUser = createServerFn({ method: "POST" })
       _credits: data.credits,
     });
     if (error || !id) throw new Error(error?.message || "Erro ao criar usuário");
-    if (data.credits > 0) {
-      if (data.account_type === "personal" && data.roblox_username) {
-        await setRobloxBalance(data.roblox_username, data.credits);
-      } else if (data.account_type === "corporate" && data.roblox_bank) {
-        await setRobloxBankBalance(data.roblox_bank, data.credits);
-      }
+    if (data.account_type === "personal" && data.roblox_username && data.credits > 0) {
+      await setRobloxBalance(data.roblox_username, data.credits);
+    } else if (data.account_type === "corporate" && data.roblox_bank) {
+      // Corporate balance is sourced from external banks table — pull it now.
+      await pullCorporateBalance(id as string);
     }
     return { ok: true, id };
   });
