@@ -276,6 +276,7 @@ export const adminCreateUser = createServerFn({ method: "POST" })
       password: z.string().min(4).max(200),
       account_type: z.enum(["personal", "corporate"]).default("personal"),
       roblox_username: z.string().trim().max(64).optional().nullable(),
+      roblox_bank: z.string().trim().max(64).optional().nullable(),
       credits: z.coerce.number().min(0).default(0),
     }).parse(input)
   )
@@ -286,11 +287,16 @@ export const adminCreateUser = createServerFn({ method: "POST" })
       _password: data.password,
       _account_type: data.account_type,
       _roblox_username: data.roblox_username || null,
+      _roblox_bank: data.roblox_bank || null,
       _credits: data.credits,
     });
     if (error || !id) throw new Error(error?.message || "Erro ao criar usuário");
-    if (data.account_type === "personal" && data.roblox_username && data.credits > 0) {
-      await setRobloxBalance(data.roblox_username, data.credits);
+    if (data.credits > 0) {
+      if (data.account_type === "personal" && data.roblox_username) {
+        await setRobloxBalance(data.roblox_username, data.credits);
+      } else if (data.account_type === "corporate" && data.roblox_bank) {
+        await setRobloxBankBalance(data.roblox_bank, data.credits);
+      }
     }
     return { ok: true, id };
   });
@@ -301,6 +307,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       user_id: z.string().uuid(),
       account_type: z.enum(["personal", "corporate"]).optional(),
       roblox_username: z.string().trim().max(64).nullable().optional(),
+      roblox_bank: z.string().trim().max(64).nullable().optional(),
       display_name: z.string().trim().max(64).nullable().optional(),
     }).parse(input)
   )
@@ -309,6 +316,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (data.account_type !== undefined) patch.account_type = data.account_type;
     if (data.roblox_username !== undefined) patch.roblox_username = data.roblox_username || null;
+    if (data.roblox_bank !== undefined) patch.roblox_bank = data.roblox_bank || null;
     if (data.display_name !== undefined) patch.display_name = data.display_name || null;
     await sb.from("profiles").update(patch).eq("id", data.user_id);
     await syncRobloxFor(data.user_id);
