@@ -597,7 +597,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      adjust_inventory: {
+        Args: { _delta: number; _product: string; _user: string }
+        Returns: undefined
+      }
       allowed_categories_for: { Args: { _user_id: string }; Returns: string[] }
+      create_profile: {
+        Args: { _password: string; _username: string }
+        Returns: string
+      }
+      expire_old_stacks: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -606,6 +615,81 @@ export type Database = {
         Returns: boolean
       }
       manage_categories_for: { Args: { _user_id: string }; Returns: string[] }
+      process_due_salaries: { Args: never; Returns: number }
+      purchase_product: {
+        Args: { _product_id: string; _quantity: number; _user_id: string }
+        Returns: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          product_id: string
+          quantity: number
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inventory"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      transfer_item: {
+        Args: {
+          _inventory_id: string
+          _note?: string
+          _quantity: number
+          _to: string
+        }
+        Returns: {
+          amount: number | null
+          created_at: string
+          expires_at: string | null
+          from_user: string | null
+          id: string
+          kind: Database["public"]["Enums"]["tx_kind"]
+          note: string | null
+          offer: Json | null
+          product_id: string | null
+          quantity: number | null
+          request: Json | null
+          status: Database["public"]["Enums"]["tx_status"]
+          to_user: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      transfer_money: {
+        Args: { _amount: number; _from: string; _note?: string; _to: string }
+        Returns: {
+          amount: number | null
+          created_at: string
+          expires_at: string | null
+          from_user: string | null
+          id: string
+          kind: Database["public"]["Enums"]["tx_kind"]
+          note: string | null
+          offer: Json | null
+          product_id: string | null
+          quantity: number | null
+          request: Json | null
+          status: Database["public"]["Enums"]["tx_status"]
+          to_user: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      verify_login: {
+        Args: { _password: string; _username: string }
+        Returns: string
+      }
     }
     Enums: {
       account_type: "personal" | "corporate"
