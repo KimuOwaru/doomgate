@@ -255,8 +255,67 @@ export const adminAdjustCredits = createServerFn({ method: "POST" })
     const { data: u } = await sb.from("profiles").select("credits").eq("id", data.user_id).single();
     const next = Number(u?.credits ?? 0) + data.delta;
     await sb.from("profiles").update({ credits: next }).eq("id", data.user_id);
+    await syncRobloxFor(data.user_id);
     return { ok: true, credits: next };
   });
+
+export const adminCreateUser = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({
+      username: z.string().trim().min(3).max(32).regex(/^[a-zA-Z0-9_]+$/, "Apenas letras, números e _"),
+      password: z.string().min(4).max(200),
+      account_type: z.enum(["personal", "corporate"]).default("personal"),
+      roblox_username: z.string().trim().max(64).optional().nullable(),
+      credits: z.coerce.number().min(0).default(0),
+    }).parse(input)
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { data: id, error } = await sb.rpc("admin_create_profile", {
+      _username: data.username,
+      _password: data.password,
+      _account_type: data.account_type,
+      _roblox_username: data.roblox_username || null,
+      _credits: data.credits,
+    });
+    if (error || !id) throw new Error(error?.message || "Erro ao criar usuário");
+    if (data.account_type === "personal" && data.roblox_username && data.credits > 0) {
+      await setRobloxBalance(data.roblox_username, data.credits);
+    }
+    return { ok: true, id };
+  });
+
+export const adminUpdateUser = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({
+      user_id: z.string().uuid(),
+      account_type: z.enum(["personal", "corporate"]).optional(),
+      roblox_username: z.string().trim().max(64).nullable().optional(),
+      display_name: z.string().trim().max(64).nullable().optional(),
+    }).parse(input)
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (data.account_type !== undefined) patch.account_type = data.account_type;
+    if (data.roblox_username !== undefined) patch.roblox_username = data.roblox_username || null;
+    if (data.display_name !== undefined) patch.display_name = data.display_name || null;
+    await sb.from("profiles").update(patch).eq("id", data.user_id);
+    await syncRobloxFor(data.user_id);
+    return { ok: true };
+  });
+
+export const adminSetPassword = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ user_id: z.string().uuid(), password: z.string().min(4).max(200) }).parse(input)
+  )
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { error } = await sb.rpc("admin_set_password", { _user_id: data.user_id, _new_password: data.password });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 
 // ========== USER GROUPS (permissions bundles) ==========
 export const listUserGroups = createServerFn({ method: "GET" }).handler(async () => {
