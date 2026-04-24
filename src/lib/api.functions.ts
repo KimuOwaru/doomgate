@@ -263,7 +263,20 @@ export const listUsers = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false }).limit(200);
     if (data.search?.trim()) q = q.ilike("username", `%${data.search.trim()}%`);
     const { data: rows } = await q;
-    return rows ?? [];
+    const list = (rows ?? []) as Array<{ id: string; account_type: string; roblox_bank: string | null; credits: number }>;
+    // Refresh corporate balances from external banks table so admin sees source of truth
+    await Promise.all(
+      list
+        .filter((u) => u.account_type === "corporate" && u.roblox_bank)
+        .map(async (u) => {
+          const m = await fetchRobloxBankMoney(u.roblox_bank as string);
+          if (m !== null && Number(u.credits) !== m) {
+            await sb.from("profiles").update({ credits: m }).eq("id", u.id);
+            u.credits = m;
+          }
+        })
+    );
+    return list;
   });
 
 export const setUserRole = createServerFn({ method: "POST" })
