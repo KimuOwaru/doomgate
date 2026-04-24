@@ -601,6 +601,20 @@ export type Database = {
         Args: { _delta: number; _product: string; _user: string }
         Returns: undefined
       }
+      admin_create_profile: {
+        Args: {
+          _account_type?: Database["public"]["Enums"]["account_type"]
+          _credits?: number
+          _password: string
+          _roblox_username?: string
+          _username: string
+        }
+        Returns: string
+      }
+      admin_set_password: {
+        Args: { _new_password: string; _user_id: string }
+        Returns: undefined
+      }
       allowed_categories_for: { Args: { _user_id: string }; Returns: string[] }
       create_profile: {
         Args: { _password: string; _username: string }
