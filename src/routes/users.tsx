@@ -69,7 +69,7 @@ function UsersTab() {
 
   async function pick(u: U) {
     setSelected(u);
-    setEditForm({ account_type: u.account_type, roblox_username: u.roblox_username ?? "", display_name: u.display_name ?? "" });
+    setEditForm({ account_type: u.account_type, roblox_username: u.roblox_username ?? "", roblox_bank: u.roblox_bank ?? "", display_name: u.display_name ?? "" });
     setPwd("");
     const [m, i] = await Promise.all([getUserMemberships({ data: { user_id: u.id } }), listInventory({ data: { user_id: u.id } })]);
     setMemberships(m as string[]); setInv(i as Inv[]);
