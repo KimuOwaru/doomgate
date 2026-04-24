@@ -70,7 +70,7 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
   if (!userId) return null;
   const { data: profile } = await sb
     .from("profiles")
-    .select("id,username,display_name,avatar_url,credits,account_type,roblox_username,theme")
+    .select("id,username,display_name,avatar_url,credits,account_type,roblox_username,roblox_bank,theme")
     .eq("id", userId)
     .maybeSingle();
   if (!profile) return null;
@@ -78,7 +78,13 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
   const isAdmin = !!roles?.some((r: { role: string }) => r.role === "admin");
 
   if (profile.account_type === "personal" && profile.roblox_username) {
-    const bal = await fetchRobloxBalance(profile.roblox_username);
+    const bal = await fetchRobloxMoney("users", "user", profile.roblox_username);
+    if (bal !== null && Number(bal) !== Number(profile.credits)) {
+      await sb.from("profiles").update({ credits: bal }).eq("id", userId);
+      profile.credits = bal;
+    }
+  } else if (profile.account_type === "corporate" && profile.roblox_bank) {
+    const bal = await fetchRobloxMoney("banks", "bank", profile.roblox_bank);
     if (bal !== null && Number(bal) !== Number(profile.credits)) {
       await sb.from("profiles").update({ credits: bal }).eq("id", userId);
       profile.credits = bal;
