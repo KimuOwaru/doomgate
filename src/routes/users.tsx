@@ -59,9 +59,9 @@ function UsersTab() {
   const [adj, setAdj] = useState({ product: "", delta: "" });
   const [creditDelta, setCreditDelta] = useState("");
   const [pwd, setPwd] = useState("");
-  const [editForm, setEditForm] = useState<{ account_type: string; roblox_username: string; display_name: string }>({ account_type: "personal", roblox_username: "", display_name: "" });
+  const [editForm, setEditForm] = useState<{ account_type: string; roblox_username: string; roblox_bank: string; display_name: string }>({ account_type: "personal", roblox_username: "", roblox_bank: "", display_name: "" });
   const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState({ username: "", password: "", account_type: "personal", roblox_username: "", credits: "0" });
+  const [createForm, setCreateForm] = useState({ username: "", password: "", account_type: "personal", roblox_username: "", roblox_bank: "", credits: "0" });
 
   async function reload() { setUsers(await listUsers({ data: { search } }) as U[]); }
   useEffect(() => { void reload(); }, [search]);
