@@ -119,11 +119,12 @@ function UsersTab() {
         password: createForm.password,
         account_type: createForm.account_type as "personal" | "corporate",
         roblox_username: createForm.roblox_username || null,
+        roblox_bank: createForm.roblox_bank || null,
         credits: Number(createForm.credits) || 0,
       } });
       toast.success("Usuário criado");
       setShowCreate(false);
-      setCreateForm({ username: "", password: "", account_type: "personal", roblox_username: "", credits: "0" });
+      setCreateForm({ username: "", password: "", account_type: "personal", roblox_username: "", roblox_bank: "", credits: "0" });
       await reload();
       const fresh = (await listUsers({ data: { search: createForm.username } })) as U[];
       const created = fresh.find((u) => u.id === r.id);
