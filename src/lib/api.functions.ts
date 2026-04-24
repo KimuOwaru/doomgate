@@ -230,7 +230,7 @@ export const listUsers = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ search: z.string().max(64).optional() }).parse(input))
   .handler(async ({ data }) => {
     await requireAdmin();
-    let q = sb.from("profiles").select("id, username, display_name, credits, account_type, roblox_username, created_at")
+    let q = sb.from("profiles").select("id, username, display_name, credits, account_type, roblox_username, roblox_bank, created_at")
       .order("created_at", { ascending: false }).limit(200);
     if (data.search?.trim()) q = q.ilike("username", `%${data.search.trim()}%`);
     const { data: rows } = await q;
