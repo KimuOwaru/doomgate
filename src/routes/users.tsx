@@ -5,6 +5,7 @@ import {
   listUsers, setUserRole, adminAdjustCredits, listInventory, adminAdjustInventory,
   listProducts, listCategories, listUserGroups, upsertUserGroup, deleteUserGroup,
   setUserGroupMembership, getUserMemberships,
+  adminCreateUser, adminUpdateUser, adminSetPassword,
 } from "@/lib/api.functions";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Trash2, Plus, ShieldCheck, Package } from "lucide-react";
+import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save } from "lucide-react";
 
 export const Route = createFileRoute("/users")({ component: UsersPage });
 
