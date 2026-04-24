@@ -100,10 +100,11 @@ function UsersTab() {
         user_id: selected.id,
         account_type: editForm.account_type as "personal" | "corporate",
         roblox_username: editForm.roblox_username || null,
+        roblox_bank: editForm.roblox_bank || null,
         display_name: editForm.display_name || null,
       } });
       toast.success("Conta atualizada");
-      setSelected({ ...selected, account_type: editForm.account_type, roblox_username: editForm.roblox_username || null, display_name: editForm.display_name || null });
+      setSelected({ ...selected, account_type: editForm.account_type, roblox_username: editForm.roblox_username || null, roblox_bank: editForm.roblox_bank || null, display_name: editForm.display_name || null });
       await reload();
     } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
   }
