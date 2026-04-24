@@ -29,18 +29,47 @@ async function patchRoblox(table: "users" | "banks", column: "user" | "bank", va
 async function setRobloxBalance(robloxUsername: string, money: number): Promise<void> {
   return patchRoblox("users", "user", robloxUsername, money);
 }
-async function setRobloxBankBalance(bankName: string, money: number): Promise<void> {
-  return patchRoblox("banks", "bank", bankName, money);
+
+// Read `money` from the external Roblox banks table
+async function fetchRobloxBankMoney(bankName: string): Promise<number | null> {
+  if (!bankName) return null;
+  try {
+    const url = `${ROBLOX_SB_URL}/rest/v1/banks?bank=eq.${encodeURIComponent(bankName)}&select=money&limit=1`;
+    const res = await fetch(url, {
+      headers: { apikey: ROBLOX_SB_KEY, Authorization: `Bearer ${ROBLOX_SB_KEY}` },
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{ money: number | string }>;
+    if (!rows?.length) return null;
+    const v = Number(rows[0].money);
+    return Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
 }
 
+// Pull the corporate balance FROM the Roblox banks table INTO profiles.credits.
+// For corporate accounts, the source of truth is the external `banks.money`.
+async function pullCorporateBalance(userId: string): Promise<number | null> {
+  const { data } = await sb.from("profiles").select("account_type, roblox_bank, credits").eq("id", userId).maybeSingle();
+  if (!data || data.account_type !== "corporate" || !data.roblox_bank) return null;
+  const money = await fetchRobloxBankMoney(data.roblox_bank);
+  if (money === null) return null;
+  if (Number(data.credits ?? 0) !== money) {
+    await sb.from("profiles").update({ credits: money }).eq("id", userId);
+  }
+  return money;
+}
+
+// Push: personal accounts mirror credits -> Roblox `users.money`.
+// Corporate accounts pull money <- Roblox `banks.money` (source of truth).
 async function syncRobloxFor(userId: string): Promise<void> {
   const { data } = await sb.from("profiles").select("roblox_username, roblox_bank, account_type, credits").eq("id", userId).maybeSingle();
   if (!data) return;
-  const money = Number(data.credits ?? 0);
   if (data.account_type === "personal" && data.roblox_username) {
-    await setRobloxBalance(data.roblox_username, money);
+    await setRobloxBalance(data.roblox_username, Number(data.credits ?? 0));
   } else if (data.account_type === "corporate" && data.roblox_bank) {
-    await setRobloxBankBalance(data.roblox_bank, money);
+    await pullCorporateBalance(userId);
   }
 }
 
@@ -234,7 +263,20 @@ export const listUsers = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false }).limit(200);
     if (data.search?.trim()) q = q.ilike("username", `%${data.search.trim()}%`);
     const { data: rows } = await q;
-    return rows ?? [];
+    const list = (rows ?? []) as Array<{ id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null; roblox_bank: string | null; created_at: string }>;
+    // Refresh corporate balances from external banks table so admin sees source of truth
+    await Promise.all(
+      list
+        .filter((u) => u.account_type === "corporate" && u.roblox_bank)
+        .map(async (u) => {
+          const m = await fetchRobloxBankMoney(u.roblox_bank as string);
+          if (m !== null && Number(u.credits) !== m) {
+            await sb.from("profiles").update({ credits: m }).eq("id", u.id);
+            u.credits = m;
+          }
+        })
+    );
+    return list;
   });
 
 export const setUserRole = createServerFn({ method: "POST" })
@@ -291,12 +333,11 @@ export const adminCreateUser = createServerFn({ method: "POST" })
       _credits: data.credits,
     });
     if (error || !id) throw new Error(error?.message || "Erro ao criar usuário");
-    if (data.credits > 0) {
-      if (data.account_type === "personal" && data.roblox_username) {
-        await setRobloxBalance(data.roblox_username, data.credits);
-      } else if (data.account_type === "corporate" && data.roblox_bank) {
-        await setRobloxBankBalance(data.roblox_bank, data.credits);
-      }
+    if (data.account_type === "personal" && data.roblox_username && data.credits > 0) {
+      await setRobloxBalance(data.roblox_username, data.credits);
+    } else if (data.account_type === "corporate" && data.roblox_bank) {
+      // Corporate balance is sourced from external banks table — pull it now.
+      await pullCorporateBalance(id as string);
     }
     return { ok: true, id };
   });

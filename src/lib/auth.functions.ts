@@ -65,12 +65,31 @@ async function fetchRobloxBalance(robloxUsername: string): Promise<number | null
   }
 }
 
+async function fetchRobloxBankBalance(bankName: string): Promise<number | null> {
+  try {
+    const url = `https://arwricmiwnrwwoflypml.supabase.co/rest/v1/banks?bank=eq.${encodeURIComponent(bankName)}&select=money`;
+    const r = await fetch(url, {
+      headers: {
+        apikey: "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
+        Authorization: "Bearer sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
+      },
+    });
+    if (!r.ok) return null;
+    const arr = await r.json();
+    if (!Array.isArray(arr) || arr.length === 0) return null;
+    const v = Number(arr[0]?.money);
+    return Number.isFinite(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export const me = createServerFn({ method: "GET" }).handler(async () => {
   const userId = getSessionUserId();
   if (!userId) return null;
   const { data: profile } = await sb
     .from("profiles")
-    .select("id,username,display_name,avatar_url,credits,account_type,roblox_username,theme")
+    .select("id,username,display_name,avatar_url,credits,account_type,roblox_username,roblox_bank,theme")
     .eq("id", userId)
     .maybeSingle();
   if (!profile) return null;
@@ -79,6 +98,12 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
 
   if (profile.account_type === "personal" && profile.roblox_username) {
     const bal = await fetchRobloxBalance(profile.roblox_username);
+    if (bal !== null && Number(bal) !== Number(profile.credits)) {
+      await sb.from("profiles").update({ credits: bal }).eq("id", userId);
+      profile.credits = bal;
+    }
+  } else if (profile.account_type === "corporate" && profile.roblox_bank) {
+    const bal = await fetchRobloxBankBalance(profile.roblox_bank);
     if (bal !== null && Number(bal) !== Number(profile.credits)) {
       await sb.from("profiles").update({ credits: bal }).eq("id", userId);
       profile.credits = bal;
