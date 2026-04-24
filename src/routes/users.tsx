@@ -58,6 +58,10 @@ function UsersTab() {
   const [prods, setProds] = useState<Prod[]>([]);
   const [adj, setAdj] = useState({ product: "", delta: "" });
   const [creditDelta, setCreditDelta] = useState("");
+  const [pwd, setPwd] = useState("");
+  const [editForm, setEditForm] = useState<{ account_type: string; roblox_username: string; display_name: string }>({ account_type: "personal", roblox_username: "", display_name: "" });
+  const [showCreate, setShowCreate] = useState(false);
+  const [createForm, setCreateForm] = useState({ username: "", password: "", account_type: "personal", roblox_username: "", credits: "0" });
 
   async function reload() { setUsers(await listUsers({ data: { search } }) as U[]); }
   useEffect(() => { void reload(); }, [search]);
@@ -65,6 +69,8 @@ function UsersTab() {
 
   async function pick(u: U) {
     setSelected(u);
+    setEditForm({ account_type: u.account_type, roblox_username: u.roblox_username ?? "", display_name: u.display_name ?? "" });
+    setPwd("");
     const [m, i] = await Promise.all([getUserMemberships({ data: { user_id: u.id } }), listInventory({ data: { user_id: u.id } })]);
     setMemberships(m as string[]); setInv(i as Inv[]);
   }
@@ -87,10 +93,69 @@ function UsersTab() {
     await setUserGroupMembership({ data: { user_id: selected.id, group_id: gid, member: !has } });
     setMemberships(await getUserMemberships({ data: { user_id: selected.id } }) as string[]);
   }
+  async function saveEdit() {
+    if (!selected) return;
+    try {
+      await adminUpdateUser({ data: {
+        user_id: selected.id,
+        account_type: editForm.account_type as "personal" | "corporate",
+        roblox_username: editForm.roblox_username || null,
+        display_name: editForm.display_name || null,
+      } });
+      toast.success("Conta atualizada");
+      setSelected({ ...selected, account_type: editForm.account_type, roblox_username: editForm.roblox_username || null, display_name: editForm.display_name || null });
+      await reload();
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+  async function changePwd() {
+    if (!selected || pwd.length < 4) { toast.error("Senha mínima de 4 caracteres"); return; }
+    try { await adminSetPassword({ data: { user_id: selected.id, password: pwd } }); toast.success("Senha alterada"); setPwd(""); }
+    catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+  async function createUser() {
+    try {
+      const r = await adminCreateUser({ data: {
+        username: createForm.username,
+        password: createForm.password,
+        account_type: createForm.account_type as "personal" | "corporate",
+        roblox_username: createForm.roblox_username || null,
+        credits: Number(createForm.credits) || 0,
+      } });
+      toast.success("Usuário criado");
+      setShowCreate(false);
+      setCreateForm({ username: "", password: "", account_type: "personal", roblox_username: "", credits: "0" });
+      await reload();
+      const fresh = (await listUsers({ data: { search: createForm.username } })) as U[];
+      const created = fresh.find((u) => u.id === r.id);
+      if (created) await pick(created);
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
 
   return (
     <div className="grid lg:grid-cols-[340px_1fr] gap-4">
       <Card className="p-3 space-y-2">
+        <Button onClick={() => setShowCreate((v) => !v)} className="w-full" size="sm">
+          <UserPlus className="h-4 w-4 mr-1" /> {showCreate ? "Cancelar" : "Criar usuário"}
+        </Button>
+        {showCreate && (
+          <div className="space-y-2 border border-border rounded-lg p-2">
+            <div><Label className="text-xs">Usuário</Label><Input value={createForm.username} onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })} placeholder="login_name" /></div>
+            <div><Label className="text-xs">Senha</Label><Input type="password" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} /></div>
+            <div>
+              <Label className="text-xs">Tipo</Label>
+              <Select value={createForm.account_type} onValueChange={(v) => setCreateForm({ ...createForm, account_type: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="personal">Pessoal</SelectItem>
+                  <SelectItem value="corporate">Corporativa</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div><Label className="text-xs">Nick Roblox (pessoal)</Label><Input value={createForm.roblox_username} onChange={(e) => setCreateForm({ ...createForm, roblox_username: e.target.value })} placeholder="opcional" /></div>
+            <div><Label className="text-xs">Saldo inicial</Label><Input type="number" step="0.01" value={createForm.credits} onChange={(e) => setCreateForm({ ...createForm, credits: e.target.value })} /></div>
+            <Button size="sm" className="w-full" onClick={createUser}>Criar</Button>
+          </div>
+        )}
         <div className="flex gap-2">
           <Search className="h-4 w-4 mt-2.5 text-muted-foreground" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar @user" />
