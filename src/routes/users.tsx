@@ -182,7 +182,7 @@ function UsersTab() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-lg font-semibold">@{selected.username}</div>
-                <div className="text-xs text-muted-foreground">{selected.account_type}{selected.roblox_username && ` · roblox: ${selected.roblox_username}`}</div>
+                <div className="text-xs text-muted-foreground">{selected.account_type}{selected.account_type === "personal" && selected.roblox_username && ` · roblox: ${selected.roblox_username}`}{selected.account_type === "corporate" && selected.roblox_bank && ` · bank: ${selected.roblox_bank}`}</div>
               </div>
               <Badge variant="secondary">💰 {Number(selected.credits).toFixed(2)}</Badge>
             </div>
