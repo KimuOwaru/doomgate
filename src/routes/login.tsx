@@ -1,0 +1,58 @@
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { login } from "@/lib/auth.functions";
+import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/login")({
+  component: LoginPage,
+});
+
+function LoginPage() {
+  const router = useRouter();
+  const { refresh } = useAuth();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await login({ data: { username, password } });
+      await refresh();
+      router.navigate({ to: "/" });
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Erro ao entrar");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen place-items-center p-4">
+      <form onSubmit={onSubmit} className="w-full max-w-sm bg-card border border-border rounded-2xl p-6 shadow-card space-y-4">
+        <div className="text-center space-y-1">
+          <div className="mx-auto h-12 w-12 rounded-2xl gradient-primary shadow-glow" />
+          <h1 className="text-2xl font-bold text-gradient">Anything</h1>
+          <p className="text-sm text-muted-foreground">Entre na sua conta</p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="u">Usuário</Label>
+          <Input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required maxLength={64} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="p">Senha</Label>
+          <Input id="p" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={200} />
+        </div>
+        <Button type="submit" className="w-full" disabled={busy}>{busy ? "Entrando..." : "Entrar"}</Button>
+        <div className="text-sm text-center text-muted-foreground">
+          Não tem conta? <Link to="/register" className="text-primary hover:underline">Cadastre-se</Link>
+        </div>
+      </form>
+    </div>
+  );
+}

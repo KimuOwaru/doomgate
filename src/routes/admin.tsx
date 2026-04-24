@@ -1,0 +1,242 @@
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import {
+  getSiteSettings, updateSiteSettings,
+  listCategories, createCategory, deleteCategory,
+  listProducts, upsertProduct, deleteProduct,
+  listSalaries, upsertSalary, deleteSalary, listUsers,
+} from "@/lib/api.functions";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { ImageUploader } from "@/components/ImageUploader";
+import { toast } from "sonner";
+import { Trash2, Edit, Plus } from "lucide-react";
+
+export const Route = createFileRoute("/admin")({ component: AdminPage });
+
+type Cat = { id: string; name: string; is_default: boolean };
+type Prod = {
+  id: string; name: string; description: string | null; price: number; image_url: string | null;
+  image_size: string; stock_enabled: boolean; stock: number | null; expiry_days: number | null;
+  category_id: string | null; categories?: { name: string } | null;
+};
+type Salary = { id: string; user_id: string; amount: number; interval_days: number; active: boolean; profiles?: { username: string } | null };
+type User = { id: string; username: string };
+
+function AdminPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  useEffect(() => { if (user && !user.isAdmin) router.navigate({ to: "/" }); }, [user, router]);
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold text-gradient">Painel Admin</h1>
+      <Tabs defaultValue="branding">
+        <TabsList className="flex-wrap h-auto">
+          <TabsTrigger value="branding">Marca</TabsTrigger>
+          <TabsTrigger value="cats">Categorias</TabsTrigger>
+          <TabsTrigger value="prods">Produtos</TabsTrigger>
+          <TabsTrigger value="sal">Salários</TabsTrigger>
+        </TabsList>
+        <TabsContent value="branding"><BrandingTab /></TabsContent>
+        <TabsContent value="cats"><CategoriesTab /></TabsContent>
+        <TabsContent value="prods"><ProductsTab /></TabsContent>
+        <TabsContent value="sal"><SalariesTab /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function BrandingTab() {
+  const [name, setName] = useState("");
+  const [logo, setLogo] = useState<string | null>(null);
+  useEffect(() => { getSiteSettings().then((s) => { setName(s.site_name); setLogo(s.logo_url); }); }, []);
+  async function save() {
+    try { await updateSiteSettings({ data: { site_name: name, logo_url: logo } }); toast.success("Salvo"); setTimeout(() => location.reload(), 500); }
+    catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+  return (
+    <Card className="p-5 space-y-4 max-w-xl">
+      <div><Label>Nome do site</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <ImageUploader value={logo} onChange={setLogo} label="Logo" />
+      <Button onClick={save}>Salvar</Button>
+    </Card>
+  );
+}
+
+function CategoriesTab() {
+  const [cats, setCats] = useState<Cat[]>([]);
+  const [name, setName] = useState("");
+  const [isDefault, setIsDefault] = useState(false);
+  async function reload() { setCats(await listCategories() as Cat[]); }
+  useEffect(() => { void reload(); }, []);
+  async function add() {
+    if (!name.trim()) return;
+    try { await createCategory({ data: { name, is_default: isDefault } }); setName(""); setIsDefault(false); await reload(); }
+    catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+  return (
+    <div className="space-y-4 max-w-2xl">
+      <Card className="p-4 flex flex-wrap items-end gap-3">
+        <div className="flex-1 min-w-40"><Label>Nome</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="flex items-center gap-2"><Switch checked={isDefault} onCheckedChange={setIsDefault} /><Label>Padrão (todos veem)</Label></div>
+        <Button onClick={add}><Plus className="h-4 w-4" /></Button>
+      </Card>
+      <Card className="divide-y divide-border">
+        {cats.map((c) => (
+          <div key={c.id} className="p-3 flex items-center justify-between">
+            <span>{c.name}{c.is_default && " ★"}</span>
+            <Button size="sm" variant="ghost" onClick={async () => { await deleteCategory({ data: { id: c.id } }); await reload(); }}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+function ProductsTab() {
+  const [prods, setProds] = useState<Prod[]>([]);
+  const [cats, setCats] = useState<Cat[]>([]);
+  const [editing, setEditing] = useState<Partial<Prod> | null>(null);
+  async function reload() {
+    const [p, c] = await Promise.all([listProducts(), listCategories()]);
+    setProds(p as Prod[]); setCats(c as Cat[]);
+  }
+  useEffect(() => { void reload(); }, []);
+
+  function blank(): Partial<Prod> {
+    return { name: "", description: "", price: 0, image_url: null, image_size: "medium", stock_enabled: false, stock: 0, expiry_days: 0, category_id: null };
+  }
+
+  async function save() {
+    if (!editing) return;
+    try {
+      await upsertProduct({ data: {
+        id: editing.id,
+        name: editing.name ?? "",
+        description: editing.description || null,
+        price: Number(editing.price) || 0,
+        category_id: editing.category_id || null,
+        image_url: editing.image_url || null,
+        image_size: (editing.image_size ?? "medium") as "small" | "medium" | "large",
+        stock_enabled: !!editing.stock_enabled,
+        stock: editing.stock_enabled ? Number(editing.stock ?? 0) : null,
+        expiry_days: Number(editing.expiry_days) > 0 ? Number(editing.expiry_days) : null,
+      } });
+      toast.success("Salvo"); setEditing(null); await reload();
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button onClick={() => setEditing(blank())}><Plus className="h-4 w-4 mr-1" /> Novo produto</Button>
+      </div>
+
+      {editing && (
+        <Card className="p-5 space-y-3">
+          <h3 className="font-semibold">{editing.id ? "Editar" : "Novo"} produto</h3>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div><Label>Nome</Label><Input value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></div>
+            <div><Label>Preço</Label><Input type="number" step="0.01" value={editing.price ?? 0} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} /></div>
+            <div className="sm:col-span-2"><Label>Descrição</Label><Textarea value={editing.description ?? ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} rows={2} /></div>
+            <div>
+              <Label>Categoria</Label>
+              <Select value={editing.category_id ?? "none"} onValueChange={(v) => setEditing({ ...editing, category_id: v === "none" ? null : v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— sem categoria —</SelectItem>
+                  {cats.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Tamanho da imagem</Label>
+              <Select value={editing.image_size ?? "medium"} onValueChange={(v) => setEditing({ ...editing, image_size: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="small">Pequena</SelectItem>
+                  <SelectItem value="medium">Média</SelectItem>
+                  <SelectItem value="large">Grande</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="sm:col-span-2">
+              <ImageUploader value={editing.image_url ?? null} onChange={(u) => setEditing({ ...editing, image_url: u })} />
+            </div>
+            <div className="flex items-center gap-2"><Switch checked={!!editing.stock_enabled} onCheckedChange={(v) => setEditing({ ...editing, stock_enabled: v })} /><Label>Controlar estoque</Label></div>
+            {editing.stock_enabled && <div><Label>Estoque</Label><Input type="number" min="0" value={editing.stock ?? 0} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></div>}
+            <div><Label>Validade (dias) — 0 = sem validade</Label><Input type="number" min="0" value={editing.expiry_days ?? 0} onChange={(e) => setEditing({ ...editing, expiry_days: Number(e.target.value) })} /></div>
+          </div>
+          <div className="flex gap-2"><Button onClick={save}>Salvar</Button><Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button></div>
+        </Card>
+      )}
+
+      <Card className="divide-y divide-border">
+        {prods.map((p) => (
+          <div key={p.id} className="p-3 flex items-center gap-3">
+            {p.image_url ? <img src={p.image_url} className="h-10 w-10 rounded object-cover" alt="" /> : <div className="h-10 w-10 rounded bg-muted" />}
+            <div className="flex-1 min-w-0">
+              <div className="font-medium">{p.name}</div>
+              <div className="text-xs text-muted-foreground">{p.categories?.name ?? "—"} · 💰 {Number(p.price).toFixed(2)}{p.stock_enabled && ` · estoque ${p.stock}`}{p.expiry_days && ` · ⏳ ${p.expiry_days}d`}</div>
+            </div>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(p)}><Edit className="h-4 w-4" /></Button>
+            <Button size="sm" variant="ghost" onClick={async () => { if (confirm("Apagar?")) { await deleteProduct({ data: { id: p.id } }); await reload(); } }}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+function SalariesTab() {
+  const [list, setList] = useState<Salary[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [form, setForm] = useState({ user_id: "", amount: "", interval_days: "7" });
+  async function reload() {
+    const [s, u] = await Promise.all([listSalaries(), listUsers({ data: {} })]);
+    setList(s as Salary[]); setUsers(u as User[]);
+  }
+  useEffect(() => { void reload(); }, []);
+  async function add() {
+    try {
+      await upsertSalary({ data: { user_id: form.user_id, amount: Number(form.amount), interval_days: Number(form.interval_days), active: true } });
+      setForm({ user_id: "", amount: "", interval_days: "7" }); await reload();
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+  return (
+    <div className="space-y-4 max-w-3xl">
+      <Card className="p-4 grid sm:grid-cols-4 gap-3 items-end">
+        <div className="sm:col-span-2">
+          <Label>Usuário</Label>
+          <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
+            <SelectTrigger><SelectValue placeholder="Escolha" /></SelectTrigger>
+            <SelectContent>{users.map((u) => <SelectItem key={u.id} value={u.id}>@{u.username}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div><Label>Valor</Label><Input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
+        <div><Label>A cada (dias)</Label><Input type="number" min="1" value={form.interval_days} onChange={(e) => setForm({ ...form, interval_days: e.target.value })} /></div>
+        <Button onClick={add} className="sm:col-span-4">Adicionar salário</Button>
+      </Card>
+      <Card className="divide-y divide-border">
+        {list.map((s) => (
+          <div key={s.id} className="p-3 flex items-center gap-3">
+            <div className="flex-1">
+              <div className="font-medium">@{s.profiles?.username}</div>
+              <div className="text-xs text-muted-foreground">💰 {Number(s.amount).toFixed(2)} a cada {s.interval_days}d {s.active ? "" : "(inativo)"}</div>
+            </div>
+            <Switch checked={s.active} onCheckedChange={async (v) => { await upsertSalary({ data: { id: s.id, user_id: s.user_id, amount: s.amount, interval_days: s.interval_days, active: v } }); await reload(); }} />
+            <Button size="sm" variant="ghost" onClick={async () => { await deleteSalary({ data: { id: s.id } }); await reload(); }}><Trash2 className="h-4 w-4" /></Button>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
