@@ -142,6 +142,17 @@ export const updateTheme = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const updateAvatar = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ avatar_url: z.string().url().nullable() }).parse(input)
+  )
+  .handler(async ({ data }) => {
+    const userId = getSessionUserId();
+    if (!userId) throw new Error("Não autenticado");
+    await sb.from("profiles").update({ avatar_url: data.avatar_url }).eq("id", userId);
+    return { ok: true };
+  });
+
 export const updateRoblox = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z.object({
