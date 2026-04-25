@@ -657,9 +657,10 @@ export const sendMessage = createServerFn({ method: "POST" })
         .eq("status", "accepted").maybeSingle();
       if (!f) throw new Error("Vocês não são amigos ainda");
     } else if (data.group_id) {
-      const { data: m } = await sb.from("group_members").select("group_id")
+      const { data: m } = await sb.from("group_members").select("group_id, muted")
         .eq("group_id", data.group_id).eq("user_id", userId).maybeSingle();
       if (!m) throw new Error("Você não pertence a esse grupo");
+      if (m.muted) throw new Error("Você está silenciado neste grupo");
     }
     const { error } = await sb.from("messages").insert({
       sender_id: userId, recipient_id, group_id: data.group_id ?? null,
