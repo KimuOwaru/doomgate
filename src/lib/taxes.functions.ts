@@ -38,16 +38,6 @@ export const isTaxManager = createServerFn({ method: "GET" }).handler(async () =
   return !!data;
 });
 
-async function requireTaxManager(): Promise<string> {
-  const userId = await requireUser();
-  if (await isAdmin(userId)) return userId;
-  const groupId = await getOrCreateManagerGroup();
-  const { data } = await sb.from("user_group_members").select("user_id").eq("group_id", groupId).eq("user_id", userId).maybeSingle();
-  if (!data) throw new Error("Acesso negado (não é gerenciador de impostos)");
-  return userId;
-});
-
-// fix above — exporting helper is not necessary, replace with inline
 async function requireTaxManagerInternal(): Promise<string> {
   const userId = await requireUser();
   if (await isAdmin(userId)) return userId;
