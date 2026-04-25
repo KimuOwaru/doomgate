@@ -159,16 +159,22 @@ export type Database = {
         Row: {
           group_id: string
           joined_at: string
+          muted: boolean
+          role: string
           user_id: string
         }
         Insert: {
           group_id: string
           joined_at?: string
+          muted?: boolean
+          role?: string
           user_id: string
         }
         Update: {
           group_id?: string
           joined_at?: string
+          muted?: boolean
+          role?: string
           user_id?: string
         }
         Relationships: [
@@ -439,6 +445,275 @@ export type Database = {
         }
         Relationships: []
       }
+      tax_charges: {
+        Row: {
+          amount: number
+          due_at: string
+          id: string
+          issued_at: string
+          paid_at: string | null
+          status: Database["public"]["Enums"]["tax_charge_status"]
+          tax_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          due_at: string
+          id?: string
+          issued_at?: string
+          paid_at?: string | null
+          status?: Database["public"]["Enums"]["tax_charge_status"]
+          tax_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          due_at?: string
+          id?: string
+          issued_at?: string
+          paid_at?: string | null
+          status?: Database["public"]["Enums"]["tax_charge_status"]
+          tax_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_charges_tax_id_fkey"
+            columns: ["tax_id"]
+            isOneToOne: false
+            referencedRelation: "tax_definitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tax_charges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tax_definitions: {
+        Row: {
+          active: boolean
+          amount: number
+          created_at: string
+          created_by: string
+          description: string | null
+          due_days: number
+          id: string
+          image_url: string | null
+          interval_days: number
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          amount: number
+          created_at?: string
+          created_by: string
+          description?: string | null
+          due_days: number
+          id?: string
+          image_url?: string | null
+          interval_days: number
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          amount?: number
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_days?: number
+          id?: string
+          image_url?: string | null
+          interval_days?: number
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_definitions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tax_targets: {
+        Row: {
+          group_id: string | null
+          id: string
+          tax_id: string
+          user_id: string | null
+        }
+        Insert: {
+          group_id?: string | null
+          id?: string
+          tax_id: string
+          user_id?: string | null
+        }
+        Update: {
+          group_id?: string | null
+          id?: string
+          tax_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tax_targets_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "user_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tax_targets_tax_id_fkey"
+            columns: ["tax_id"]
+            isOneToOne: false
+            referencedRelation: "tax_definitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tax_targets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trade_offers: {
+        Row: {
+          amount: number | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          inventory_id: string | null
+          kind: string
+          product_id: string | null
+          quantity: number | null
+          trade_id: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          inventory_id?: string | null
+          kind: string
+          product_id?: string | null
+          quantity?: number | null
+          trade_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          inventory_id?: string | null
+          kind?: string
+          product_id?: string | null
+          quantity?: number | null
+          trade_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_offers_inventory_id_fkey"
+            columns: ["inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trade_offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trade_offers_trade_id_fkey"
+            columns: ["trade_id"]
+            isOneToOne: false
+            referencedRelation: "trades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trade_offers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trades: {
+        Row: {
+          cancelled_by: string | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          initiator_accepted: boolean
+          initiator_id: string
+          locked_at: string | null
+          note: string | null
+          partner_accepted: boolean
+          partner_id: string
+          status: Database["public"]["Enums"]["trade_status"]
+          updated_at: string
+        }
+        Insert: {
+          cancelled_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          initiator_accepted?: boolean
+          initiator_id: string
+          locked_at?: string | null
+          note?: string | null
+          partner_accepted?: boolean
+          partner_id: string
+          status?: Database["public"]["Enums"]["trade_status"]
+          updated_at?: string
+        }
+        Update: {
+          cancelled_by?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          initiator_accepted?: boolean
+          initiator_id?: string
+          locked_at?: string | null
+          note?: string | null
+          partner_accepted?: boolean
+          partner_id?: string
+          status?: Database["public"]["Enums"]["trade_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trades_initiator_id_fkey"
+            columns: ["initiator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trades_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number | null
@@ -635,6 +910,29 @@ export type Database = {
         Args: { _password: string; _username: string }
         Returns: string
       }
+      execute_trade: {
+        Args: { _trade_id: string }
+        Returns: {
+          cancelled_by: string | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          initiator_accepted: boolean
+          initiator_id: string
+          locked_at: string | null
+          note: string | null
+          partner_accepted: boolean
+          partner_id: string
+          status: Database["public"]["Enums"]["trade_status"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "trades"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       expire_old_stacks: { Args: never; Returns: number }
       has_role: {
         Args: {
@@ -644,7 +942,27 @@ export type Database = {
         Returns: boolean
       }
       manage_categories_for: { Args: { _user_id: string }; Returns: string[] }
+      pay_tax_charge: {
+        Args: { _charge_id: string; _user_id: string }
+        Returns: {
+          amount: number
+          due_at: string
+          id: string
+          issued_at: string
+          paid_at: string | null
+          status: Database["public"]["Enums"]["tax_charge_status"]
+          tax_id: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tax_charges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       process_due_salaries: { Args: never; Returns: number }
+      process_tax_cycles: { Args: never; Returns: number }
       purchase_product: {
         Args: { _product_id: string; _quantity: number; _user_id: string }
         Returns: {
@@ -662,6 +980,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      tax_target_users: { Args: { _tax_id: string }; Returns: string[] }
       transfer_item: {
         Args: {
           _inventory_id: string
@@ -725,6 +1044,15 @@ export type Database = {
       app_role: "admin" | "user"
       friendship_status: "pending" | "accepted" | "declined" | "blocked"
       group_invite_status: "pending" | "accepted" | "declined"
+      tax_charge_status: "pending" | "paid" | "overdue"
+      trade_status:
+        | "pending"
+        | "accepted"
+        | "declined"
+        | "cancelled"
+        | "locked"
+        | "completed"
+        | "expired"
       tx_kind: "money" | "item" | "trade_request"
       tx_status: "pending" | "accepted" | "declined" | "completed" | "cancelled"
     }
@@ -858,6 +1186,16 @@ export const Constants = {
       app_role: ["admin", "user"],
       friendship_status: ["pending", "accepted", "declined", "blocked"],
       group_invite_status: ["pending", "accepted", "declined"],
+      tax_charge_status: ["pending", "paid", "overdue"],
+      trade_status: [
+        "pending",
+        "accepted",
+        "declined",
+        "cancelled",
+        "locked",
+        "completed",
+        "expired",
+      ],
       tx_kind: ["money", "item", "trade_request"],
       tx_status: ["pending", "accepted", "declined", "completed", "cancelled"],
     },
