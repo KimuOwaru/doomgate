@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as TransactionsRouteImport } from './routes/transactions'
+import { Route as TradesRouteImport } from './routes/trades'
 import { Route as TaxesRouteImport } from './routes/taxes'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -28,6 +29,11 @@ const UsersRoute = UsersRouteImport.update({
 const TransactionsRoute = TransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TradesRoute = TradesRouteImport.update({
+  id: '/trades',
+  path: '/trades',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TaxesRoute = TaxesRouteImport.update({
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/taxes': typeof TaxesRoute
+  '/trades': typeof TradesRoute
   '/transactions': typeof TransactionsRoute
   '/users': typeof UsersRoute
 }
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/taxes': typeof TaxesRoute
+  '/trades': typeof TradesRoute
   '/transactions': typeof TransactionsRoute
   '/users': typeof UsersRoute
 }
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/taxes': typeof TaxesRoute
+  '/trades': typeof TradesRoute
   '/transactions': typeof TransactionsRoute
   '/users': typeof UsersRoute
 }
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/settings'
     | '/taxes'
+    | '/trades'
     | '/transactions'
     | '/users'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/settings'
     | '/taxes'
+    | '/trades'
     | '/transactions'
     | '/users'
   id:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/settings'
     | '/taxes'
+    | '/trades'
     | '/transactions'
     | '/users'
   fileRoutesById: FileRoutesById
@@ -156,6 +168,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
   TaxesRoute: typeof TaxesRoute
+  TradesRoute: typeof TradesRoute
   TransactionsRoute: typeof TransactionsRoute
   UsersRoute: typeof UsersRoute
 }
@@ -174,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trades': {
+      id: '/trades'
+      path: '/trades'
+      fullPath: '/trades'
+      preLoaderRoute: typeof TradesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/taxes': {
@@ -244,6 +264,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
   TaxesRoute: TaxesRoute,
+  TradesRoute: TradesRoute,
   TransactionsRoute: TransactionsRoute,
   UsersRoute: UsersRoute,
 }
