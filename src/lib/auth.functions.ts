@@ -97,22 +97,20 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
   const { data: roles } = await sb.from("user_roles").select("role").eq("user_id", userId);
   const isAdmin = !!roles?.some((r: { role: string }) => r.role === "admin");
 
-  if (profile.account_type === "personal" && profile.roblox_username) {
-    const bal = await fetchRobloxBalance(profile.roblox_username);
-    if (bal !== null && Number(bal) !== Number(profile.credits)) {
-      await sb.from("profiles").update({ credits: bal }).eq("id", userId);
-      profile.credits = bal;
-    }
-  } else if (profile.account_type === "corporate" && profile.roblox_bank) {
-    const bal = await fetchRobloxBankBalance(profile.roblox_bank);
-    if (bal !== null && Number(bal) !== Number(profile.credits)) {
-      await sb.from("profiles").update({ credits: bal }).eq("id", userId);
-      profile.credits = bal;
-    }
-  }
+  // External Roblox API is the source of truth for balances on linked accounts.
+  // Always pull on /me so the UI reflects the latest external value.
+  const pulled = await pullUserBalance(userId);
+  if (pulled !== null) profile.credits = pulled;
+
   // Run cheap maintenance on each session check
   await sb.rpc("expire_old_stacks");
-  await sb.rpc("process_due_salaries");
+  const { data: paid } = await sb.rpc("process_due_salaries");
+  // If salaries were paid out, push the new local balance to the external API.
+  if (paid && Number(paid) > 0) {
+    await syncUserBalance(userId);
+    const refreshed = await pullUserBalance(userId);
+    if (refreshed !== null) profile.credits = refreshed;
+  }
 
   // Pending counts
   const { data: friendReq } = await sb.from("friendships").select("id", { count: "exact", head: false })
