@@ -3,7 +3,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useEffect, useState } from "react";
 import { getSiteSettings } from "@/lib/api.functions";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon, LogOut, Store, Package, MessageCircle, Users, Settings, Receipt, Shield } from "lucide-react";
+import { Sun, Moon, LogOut, Store, Package, MessageCircle, Users, Settings, Receipt, Shield, ArrowLeftRight, Landmark } from "lucide-react";
 
 export function AppShell() {
   const { user, loading, logout, setTheme } = useAuth();
@@ -35,7 +35,9 @@ export function AppShell() {
     { to: "/", label: "Loja", Icon: Store, show: true },
     { to: "/inventory", label: "Inventário", Icon: Package, show: true },
     { to: "/chat", label: "Chat", Icon: MessageCircle, show: true },
+    { to: "/trades", label: "Trocas", Icon: ArrowLeftRight, show: true },
     { to: "/transactions", label: "Transações", Icon: Receipt, show: true },
+    { to: "/taxes", label: "Impostos", Icon: Landmark, show: true },
     { to: "/admin", label: "Painel Admin", Icon: Shield, show: user.isAdmin },
     { to: "/users", label: "Usuários", Icon: Users, show: user.isAdmin },
     { to: "/settings", label: "Configurações", Icon: Settings, show: true },
