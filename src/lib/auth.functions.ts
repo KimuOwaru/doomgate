@@ -47,44 +47,6 @@ export const logout = createServerFn({ method: "POST" }).handler(async () => {
   return { ok: true };
 });
 
-async function fetchRobloxBalance(robloxUsername: string): Promise<number | null> {
-  try {
-    const url = `https://arwricmiwnrwwoflypml.supabase.co/rest/v1/users?user=eq.${encodeURIComponent(robloxUsername)}&select=money`;
-    const r = await fetch(url, {
-      headers: {
-        apikey: "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
-        Authorization: "Bearer sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
-      },
-    });
-    if (!r.ok) return null;
-    const arr = await r.json();
-    if (!Array.isArray(arr) || arr.length === 0) return null;
-    const v = Number(arr[0]?.money);
-    return Number.isFinite(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-async function fetchRobloxBankBalance(bankName: string): Promise<number | null> {
-  try {
-    const url = `https://arwricmiwnrwwoflypml.supabase.co/rest/v1/banks?bank=eq.${encodeURIComponent(bankName)}&select=money`;
-    const r = await fetch(url, {
-      headers: {
-        apikey: "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
-        Authorization: "Bearer sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9",
-      },
-    });
-    if (!r.ok) return null;
-    const arr = await r.json();
-    if (!Array.isArray(arr) || arr.length === 0) return null;
-    const v = Number(arr[0]?.money);
-    return Number.isFinite(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
 export const me = createServerFn({ method: "GET" }).handler(async () => {
   const userId = getSessionUserId();
   if (!userId) return null;
