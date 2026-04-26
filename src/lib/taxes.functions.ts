@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { sb } from "./sb";
 import { getSessionUserId } from "./session";
+import { syncUserBalance } from "./roblox-sync";
 
 const TAX_MANAGER_GROUP_NAME = "Gerenciador de Impostos";
 
@@ -144,6 +145,7 @@ export const payTax = createServerFn({ method: "POST" })
     const userId = await requireUser();
     const { data: r, error } = await sb.rpc("pay_tax_charge", { _charge_id: data.charge_id, _user_id: userId });
     if (error) throw new Error(error.message);
+    await syncUserBalance(userId);
     return r;
   });
 
