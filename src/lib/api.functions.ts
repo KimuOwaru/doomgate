@@ -147,6 +147,7 @@ export const purchase = createServerFn({ method: "POST" })
       _user_id: userId, _product_id: data.product_id, _quantity: data.quantity,
     });
     if (error) throw new Error(error.message);
+    await syncUserBalance(userId);
     return result;
   });
 
