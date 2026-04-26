@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { sb } from "./sb";
 import { getSessionUserId } from "./session";
+import { syncManyUsers } from "./roblox-sync";
 
 const LOCK_SECONDS = 10;
 
