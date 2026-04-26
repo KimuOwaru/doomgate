@@ -145,6 +145,7 @@ export const payTax = createServerFn({ method: "POST" })
     const userId = await requireUser();
     const { data: r, error } = await sb.rpc("pay_tax_charge", { _charge_id: data.charge_id, _user_id: userId });
     if (error) throw new Error(error.message);
+    await syncUserBalance(userId);
     return r;
   });
 
