@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { sb } from "./sb";
 import { getSessionUserId } from "./session";
+import { syncUserBalance } from "./roblox-sync";
 
 const TAX_MANAGER_GROUP_NAME = "Gerenciador de Impostos";
 
