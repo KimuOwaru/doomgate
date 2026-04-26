@@ -235,7 +235,7 @@ export const adminAdjustCredits = createServerFn({ method: "POST" })
     const { data: u } = await sb.from("profiles").select("credits").eq("id", data.user_id).single();
     const next = Number(u?.credits ?? 0) + data.delta;
     await sb.from("profiles").update({ credits: next }).eq("id", data.user_id);
-    await syncRobloxFor(data.user_id);
+    await syncUserBalance(data.user_id);
     return { ok: true, credits: next };
   });
 
@@ -262,10 +262,10 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     });
     if (error || !id) throw new Error(error?.message || "Erro ao criar usuário");
     if (data.account_type === "personal" && data.roblox_username && data.credits > 0) {
-      await setRobloxBalance(data.roblox_username, data.credits);
+      await syncUserBalance(id as string);
     } else if (data.account_type === "corporate" && data.roblox_bank) {
       // Corporate balance is sourced from external banks table — pull it now.
-      await pullCorporateBalance(id as string);
+      await pullUserBalance(id as string);
     }
     return { ok: true, id };
   });
@@ -288,7 +288,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
     if (data.roblox_bank !== undefined) patch.roblox_bank = data.roblox_bank || null;
     if (data.display_name !== undefined) patch.display_name = data.display_name || null;
     await sb.from("profiles").update(patch).eq("id", data.user_id);
-    await syncRobloxFor(data.user_id);
+    await syncUserBalance(data.user_id);
     return { ok: true };
   });
 
@@ -390,7 +390,7 @@ export const sendMoney = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     // Sync Roblox-linked balances after the transfer
-    await Promise.all([syncRobloxFor(userId), syncRobloxFor(target.id)]);
+    await syncManyUsers([userId, target.id]);
     return { ok: true };
   });
 
