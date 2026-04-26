@@ -42,9 +42,13 @@ function RegisterPage() {
     <div className="grid min-h-screen place-items-center p-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm bg-card border border-border rounded-2xl p-6 shadow-card space-y-4">
         <div className="text-center space-y-1">
-          <div className="mx-auto h-12 w-12 rounded-2xl gradient-primary shadow-glow" />
-          <h1 className="text-2xl font-bold text-gradient">Criar conta</h1>
-          <p className="text-sm text-muted-foreground">Você começará com permissões básicas</p>
+          {branding.logo_url ? (
+            <img src={branding.logo_url} alt={branding.site_name} className="mx-auto h-12 w-12 rounded-2xl object-cover shadow-glow" />
+          ) : (
+            <div className="mx-auto h-12 w-12 rounded-2xl gradient-primary shadow-glow" />
+          )}
+          <h1 className="text-2xl font-bold text-gradient">{branding.site_name}</h1>
+          <p className="text-sm text-muted-foreground">Crie sua conta</p>
         </div>
         <div className="space-y-2">
           <Label htmlFor="u">Usuário</Label>
