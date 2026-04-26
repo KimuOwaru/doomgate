@@ -183,6 +183,7 @@ export const tickTrade = createServerFn({ method: "POST" })
         }).eq("id", trade.id);
         throw new Error(error.message);
       }
+      await syncManyUsers([trade.initiator_id, trade.partner_id]);
       return { status: "completed" };
     }
     return { status: "locked", remaining: Math.max(0, LOCK_SECONDS - elapsed) };
