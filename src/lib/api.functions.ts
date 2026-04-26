@@ -195,16 +195,13 @@ export const listUsers = createServerFn({ method: "POST" })
     if (data.search?.trim()) q = q.ilike("username", `%${data.search.trim()}%`);
     const { data: rows } = await q;
     const list = (rows ?? []) as Array<{ id: string; username: string; display_name: string | null; credits: number; account_type: string; roblox_username: string | null; roblox_bank: string | null; created_at: string }>;
-    // Refresh corporate balances from external banks table so admin sees source of truth
+    // Refresh balances from external API (source of truth) for all linked accounts
     await Promise.all(
       list
-        .filter((u) => u.account_type === "corporate" && u.roblox_bank)
+        .filter((u) => (u.account_type === "personal" && u.roblox_username) || (u.account_type === "corporate" && u.roblox_bank))
         .map(async (u) => {
-          const m = await fetchRobloxBankMoney(u.roblox_bank as string);
-          if (m !== null && Number(u.credits) !== m) {
-            await sb.from("profiles").update({ credits: m }).eq("id", u.id);
-            u.credits = m;
-          }
+          const m = await pullUserBalance(u.id);
+          if (m !== null) u.credits = m;
         })
     );
     return list;
