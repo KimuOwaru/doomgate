@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { login } from "@/lib/auth.functions";
 import { useAuth } from "@/lib/auth-context";
+import { getSiteSettings } from "@/lib/api.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,11 @@ function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [branding, setBranding] = useState<{ site_name: string; logo_url: string | null }>({ site_name: "Anything", logo_url: null });
+
+  useEffect(() => {
+    getSiteSettings().then((b) => setBranding({ site_name: b.site_name, logo_url: b.logo_url ?? null }));
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,8 +42,12 @@ function LoginPage() {
     <div className="grid min-h-screen place-items-center p-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm bg-card border border-border rounded-2xl p-6 shadow-card space-y-4">
         <div className="text-center space-y-1">
-          <div className="mx-auto h-12 w-12 rounded-2xl gradient-primary shadow-glow" />
-          <h1 className="text-2xl font-bold text-gradient">Anything</h1>
+          {branding.logo_url ? (
+            <img src={branding.logo_url} alt={branding.site_name} className="mx-auto h-12 w-12 rounded-2xl object-cover shadow-glow" />
+          ) : (
+            <div className="mx-auto h-12 w-12 rounded-2xl gradient-primary shadow-glow" />
+          )}
+          <h1 className="text-2xl font-bold text-gradient">{branding.site_name}</h1>
           <p className="text-sm text-muted-foreground">Entre na sua conta</p>
         </div>
         <div className="space-y-2">
