@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { sb } from "./sb";
 import { setSessionCookie, clearSessionCookie, getSessionUserId } from "./session";
+import { pullUserBalance, syncUserBalance } from "./roblox-sync";
 
 export const login = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
