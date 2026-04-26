@@ -2,76 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { sb } from "./sb";
 import { getSessionUserId } from "./session";
-
-// External Roblox-linked Supabase project (read+write balances)
-const ROBLOX_SB_URL = "https://arwricmiwnrwwoflypml.supabase.co";
-const ROBLOX_SB_KEY = "sb_publishable_tg4gM737pa-KVlxeK1LXKg_LxpvMQr9";
-
-async function patchRoblox(table: "users" | "banks", column: "user" | "bank", value: string, money: number): Promise<void> {
-  if (!value) return;
-  try {
-    const url = `${ROBLOX_SB_URL}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}`;
-    await fetch(url, {
-      method: "PATCH",
-      headers: {
-        apikey: ROBLOX_SB_KEY,
-        Authorization: `Bearer ${ROBLOX_SB_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify({ money }),
-    });
-  } catch {
-    // best-effort sync
-  }
-}
-
-async function setRobloxBalance(robloxUsername: string, money: number): Promise<void> {
-  return patchRoblox("users", "user", robloxUsername, money);
-}
-
-// Read `money` from the external Roblox banks table
-async function fetchRobloxBankMoney(bankName: string): Promise<number | null> {
-  if (!bankName) return null;
-  try {
-    const url = `${ROBLOX_SB_URL}/rest/v1/banks?bank=eq.${encodeURIComponent(bankName)}&select=money&limit=1`;
-    const res = await fetch(url, {
-      headers: { apikey: ROBLOX_SB_KEY, Authorization: `Bearer ${ROBLOX_SB_KEY}` },
-    });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as Array<{ money: number | string }>;
-    if (!rows?.length) return null;
-    const v = Number(rows[0].money);
-    return Number.isFinite(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-// Pull the corporate balance FROM the Roblox banks table INTO profiles.credits.
-// For corporate accounts, the source of truth is the external `banks.money`.
-async function pullCorporateBalance(userId: string): Promise<number | null> {
-  const { data } = await sb.from("profiles").select("account_type, roblox_bank, credits").eq("id", userId).maybeSingle();
-  if (!data || data.account_type !== "corporate" || !data.roblox_bank) return null;
-  const money = await fetchRobloxBankMoney(data.roblox_bank);
-  if (money === null) return null;
-  if (Number(data.credits ?? 0) !== money) {
-    await sb.from("profiles").update({ credits: money }).eq("id", userId);
-  }
-  return money;
-}
-
-// Push: personal accounts mirror credits -> Roblox `users.money`.
-// Corporate accounts pull money <- Roblox `banks.money` (source of truth).
-async function syncRobloxFor(userId: string): Promise<void> {
-  const { data } = await sb.from("profiles").select("roblox_username, roblox_bank, account_type, credits").eq("id", userId).maybeSingle();
-  if (!data) return;
-  if (data.account_type === "personal" && data.roblox_username) {
-    await setRobloxBalance(data.roblox_username, Number(data.credits ?? 0));
-  } else if (data.account_type === "corporate" && data.roblox_bank) {
-    await pullCorporateBalance(userId);
-  }
-}
+import { pullUserBalance, syncUserBalance, syncManyUsers } from "./roblox-sync";
 
 async function requireUser() {
   const id = getSessionUserId();
