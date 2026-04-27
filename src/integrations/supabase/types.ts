@@ -435,18 +435,21 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          bloxlink_guild_id: string | null
           id: number
           logo_url: string | null
           site_name: string
           updated_at: string
         }
         Insert: {
+          bloxlink_guild_id?: string | null
           id?: number
           logo_url?: string | null
           site_name?: string
           updated_at?: string
         }
         Update: {
+          bloxlink_guild_id?: string | null
           id?: number
           logo_url?: string | null
           site_name?: string
