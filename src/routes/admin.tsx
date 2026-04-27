@@ -57,19 +57,34 @@ function AdminPage() {
 function BrandingTab() {
   const [name, setName] = useState("");
   const [logo, setLogo] = useState<string | null>(null);
-  useEffect(() => { getSiteSettings().then((s) => { setName(s.site_name); setLogo(s.logo_url); }); }, []);
+  const [guildId, setGuildId] = useState("");
+  useEffect(() => { getSiteSettings().then((s) => {
+    setName(s.site_name);
+    setLogo(s.logo_url);
+    setGuildId((s as { bloxlink_guild_id?: string | null }).bloxlink_guild_id ?? "");
+  }); }, []);
   async function save() {
-    try { await updateSiteSettings({ data: { site_name: name, logo_url: logo } }); toast.success("Salvo"); setTimeout(() => location.reload(), 500); }
+    try {
+      await updateSiteSettings({ data: { site_name: name, logo_url: logo, bloxlink_guild_id: guildId.trim() || null } });
+      toast.success("Salvo");
+      setTimeout(() => location.reload(), 500);
+    }
     catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
   }
   return (
     <Card className="p-5 space-y-4 max-w-xl">
       <div><Label>Nome do site</Label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
       <ImageUploader value={logo} onChange={setLogo} label="Logo" />
+      <div>
+        <Label>Discord Guild ID (Bloxlink)</Label>
+        <Input value={guildId} onChange={(e) => setGuildId(e.target.value)} placeholder="ex: 1445106815728881898" inputMode="numeric" />
+        <p className="text-xs text-muted-foreground mt-1">Servidor usado pra verificar contas via Bloxlink. Se vazio, usa só o endpoint global.</p>
+      </div>
       <Button onClick={save}>Salvar</Button>
     </Card>
   );
 }
+
 
 function CategoriesTab() {
   const [cats, setCats] = useState<Cat[]>([]);

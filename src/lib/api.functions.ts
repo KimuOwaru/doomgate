@@ -26,22 +26,25 @@ async function canManageCategory(userId: string, categoryId: string | null) {
 // ========== SITE SETTINGS ==========
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
   const { data } = await sb.from("site_settings").select("*").eq("id", 1).maybeSingle();
-  return data ?? { id: 1, site_name: "Anything", logo_url: null };
+  return data ?? { id: 1, site_name: "Anything", logo_url: null, bloxlink_guild_id: null };
 });
 export const updateSiteSettings = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z.object({
       site_name: z.string().trim().min(1).max(64),
       logo_url: z.string().url().nullable().optional(),
+      bloxlink_guild_id: z.string().trim().regex(/^\d{5,25}$/, "Guild ID inválido").nullable().optional(),
     }).parse(input)
   )
   .handler(async ({ data }) => {
     await requireAdmin();
-    await sb.from("site_settings").update({
+    const update: Record<string, unknown> = {
       site_name: data.site_name,
       logo_url: data.logo_url ?? null,
       updated_at: new Date().toISOString(),
-    }).eq("id", 1);
+    };
+    if (data.bloxlink_guild_id !== undefined) update.bloxlink_guild_id = data.bloxlink_guild_id || null;
+    await sb.from("site_settings").update(update).eq("id", 1);
     return { ok: true };
   });
 
