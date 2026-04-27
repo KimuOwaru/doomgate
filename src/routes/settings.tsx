@@ -88,6 +88,22 @@ function Settings() {
       </Card>
 
       <Card className="p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-primary" />
+          <h2 className="font-semibold">Verificação Bloxlink</h2>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Se você trocou o Roblox vinculado no Bloxlink, clique abaixo para atualizar aqui.
+        </p>
+        <div className="text-sm">
+          Discord: <span className="font-medium">{user?.discord_username ? `@${user.discord_username}` : "—"}</span>
+        </div>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <a href="/api/auth/discord/start?mode=reverify">Re-verificar Bloxlink</a>
+        </Button>
+      </Card>
+
+      <Card className="p-5 space-y-3">
         <h2 className="font-semibold">Sessão</h2>
         <Button variant="destructive" onClick={() => logout()} className="w-full sm:w-auto">
           <LogOut className="h-4 w-4 mr-2" /> Sair da conta
