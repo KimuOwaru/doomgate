@@ -52,7 +52,7 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
   if (!userId) return null;
   const { data: profile } = await sb
     .from("profiles")
-    .select("id,username,display_name,avatar_url,credits,account_type,roblox_username,roblox_bank,theme")
+    .select("id,username,display_name,avatar_url,credits,account_type,roblox_username,roblox_bank,theme,discord_id,discord_username,bloxlink_verified_at")
     .eq("id", userId)
     .maybeSingle();
   if (!profile) return null;

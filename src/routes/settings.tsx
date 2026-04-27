@@ -4,8 +4,9 @@ import { updateAvatar } from "@/lib/auth.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ImageUploader } from "@/components/ImageUploader";
-import { Sun, Moon, LogOut } from "lucide-react";
+import { Sun, Moon, LogOut, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/settings")({
   component: Settings,
@@ -13,6 +14,22 @@ export const Route = createFileRoute("/settings")({
 
 function Settings() {
   const { user, setTheme, refresh, logout } = useAuth();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("discord_ok")) {
+      toast.success("Bloxlink re-verificado!");
+      void refresh();
+    }
+    const err = params.get("discord_error");
+    if (err) toast.error(err);
+    if (params.get("discord_ok") || err) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("discord_ok");
+      u.searchParams.delete("discord_error");
+      window.history.replaceState({}, "", u.toString());
+    }
+  }, [refresh]);
 
   async function saveAvatar(url: string | null) {
     try {
@@ -68,6 +85,22 @@ function Settings() {
         <p className="text-xs text-muted-foreground pt-2">
           O tipo de conta e o vínculo Roblox/Bank só podem ser alterados por um administrador.
         </p>
+      </Card>
+
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-primary" />
+          <h2 className="font-semibold">Verificação Bloxlink</h2>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Se você trocou o Roblox vinculado no Bloxlink, clique abaixo para atualizar aqui.
+        </p>
+        <div className="text-sm">
+          Discord: <span className="font-medium">{user?.discord_username ? `@${user.discord_username}` : "—"}</span>
+        </div>
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <a href="/api/auth/discord/start?mode=reverify">Re-verificar Bloxlink</a>
+        </Button>
       </Card>
 
       <Card className="p-5 space-y-3">

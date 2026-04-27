@@ -345,11 +345,14 @@ export type Database = {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
           avatar_url: string | null
+          bloxlink_verified_at: string | null
           created_at: string
           credits: number
+          discord_id: string | null
+          discord_username: string | null
           display_name: string | null
           id: string
-          password_hash: string
+          password_hash: string | null
           roblox_bank: string | null
           roblox_username: string | null
           theme: string
@@ -359,11 +362,14 @@ export type Database = {
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
           avatar_url?: string | null
+          bloxlink_verified_at?: string | null
           created_at?: string
           credits?: number
+          discord_id?: string | null
+          discord_username?: string | null
           display_name?: string | null
           id?: string
-          password_hash: string
+          password_hash?: string | null
           roblox_bank?: string | null
           roblox_username?: string | null
           theme?: string
@@ -373,11 +379,14 @@ export type Database = {
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
           avatar_url?: string | null
+          bloxlink_verified_at?: string | null
           created_at?: string
           credits?: number
+          discord_id?: string | null
+          discord_username?: string | null
           display_name?: string | null
           id?: string
-          password_hash?: string
+          password_hash?: string | null
           roblox_bank?: string | null
           roblox_username?: string | null
           theme?: string
@@ -910,6 +919,14 @@ export type Database = {
         Args: { _password: string; _username: string }
         Returns: string
       }
+      create_profile_from_discord: {
+        Args: {
+          _discord_id: string
+          _discord_username: string
+          _roblox_username: string
+        }
+        Returns: string
+      }
       execute_trade: {
         Args: { _trade_id: string }
         Returns: {
@@ -934,6 +951,10 @@ export type Database = {
         }
       }
       expire_old_stacks: { Args: never; Returns: number }
+      find_profile_by_discord: {
+        Args: { _discord_id: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -979,6 +1000,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      reverify_bloxlink: {
+        Args: {
+          _discord_id: string
+          _discord_username: string
+          _roblox_username: string
+          _user_id: string
+        }
+        Returns: undefined
       }
       tax_target_users: { Args: { _tax_id: string }; Returns: string[] }
       transfer_item: {
