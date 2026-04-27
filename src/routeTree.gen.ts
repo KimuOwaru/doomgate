@@ -21,6 +21,7 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAuthDiscordStartRouteImport } from './routes/api.auth.discord.start'
+import { Route as ApiAuthDiscordCallbackRouteImport } from './routes/api.auth.discord.callback'
 
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
@@ -82,6 +83,11 @@ const ApiAuthDiscordStartRoute = ApiAuthDiscordStartRouteImport.update({
   path: '/api/auth/discord/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthDiscordCallbackRoute = ApiAuthDiscordCallbackRouteImport.update({
+  id: '/api/auth/discord/callback',
+  path: '/api/auth/discord/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/trades': typeof TradesRoute
   '/transactions': typeof TransactionsRoute
   '/users': typeof UsersRoute
+  '/api/auth/discord/callback': typeof ApiAuthDiscordCallbackRoute
   '/api/auth/discord/start': typeof ApiAuthDiscordStartRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/trades': typeof TradesRoute
   '/transactions': typeof TransactionsRoute
   '/users': typeof UsersRoute
+  '/api/auth/discord/callback': typeof ApiAuthDiscordCallbackRoute
   '/api/auth/discord/start': typeof ApiAuthDiscordStartRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/trades': typeof TradesRoute
   '/transactions': typeof TransactionsRoute
   '/users': typeof UsersRoute
+  '/api/auth/discord/callback': typeof ApiAuthDiscordCallbackRoute
   '/api/auth/discord/start': typeof ApiAuthDiscordStartRoute
 }
 export interface FileRouteTypes {
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/trades'
     | '/transactions'
     | '/users'
+    | '/api/auth/discord/callback'
     | '/api/auth/discord/start'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/trades'
     | '/transactions'
     | '/users'
+    | '/api/auth/discord/callback'
     | '/api/auth/discord/start'
   id:
     | '__root__'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/trades'
     | '/transactions'
     | '/users'
+    | '/api/auth/discord/callback'
     | '/api/auth/discord/start'
   fileRoutesById: FileRoutesById
 }
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   TradesRoute: typeof TradesRoute
   TransactionsRoute: typeof TransactionsRoute
   UsersRoute: typeof UsersRoute
+  ApiAuthDiscordCallbackRoute: typeof ApiAuthDiscordCallbackRoute
   ApiAuthDiscordStartRoute: typeof ApiAuthDiscordStartRoute
 }
 
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthDiscordStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/discord/callback': {
+      id: '/api/auth/discord/callback'
+      path: '/api/auth/discord/callback'
+      fullPath: '/api/auth/discord/callback'
+      preLoaderRoute: typeof ApiAuthDiscordCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -287,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   TradesRoute: TradesRoute,
   TransactionsRoute: TransactionsRoute,
   UsersRoute: UsersRoute,
+  ApiAuthDiscordCallbackRoute: ApiAuthDiscordCallbackRoute,
   ApiAuthDiscordStartRoute: ApiAuthDiscordStartRoute,
 }
 export const routeTree = rootRouteImport
