@@ -4,8 +4,9 @@ import { updateAvatar } from "@/lib/auth.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ImageUploader } from "@/components/ImageUploader";
-import { Sun, Moon, LogOut } from "lucide-react";
+import { Sun, Moon, LogOut, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/settings")({
   component: Settings,
@@ -13,6 +14,22 @@ export const Route = createFileRoute("/settings")({
 
 function Settings() {
   const { user, setTheme, refresh, logout } = useAuth();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("discord_ok")) {
+      toast.success("Bloxlink re-verificado!");
+      void refresh();
+    }
+    const err = params.get("discord_error");
+    if (err) toast.error(err);
+    if (params.get("discord_ok") || err) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("discord_ok");
+      u.searchParams.delete("discord_error");
+      window.history.replaceState({}, "", u.toString());
+    }
+  }, [refresh]);
 
   async function saveAvatar(url: string | null) {
     try {
