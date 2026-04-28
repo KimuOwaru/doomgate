@@ -74,6 +74,14 @@ export const deleteCategory = createServerFn({ method: "POST" })
   });
 
 // ========== PRODUCTS ==========
+export const EQUIP_SLOTS = [
+  "head", "hair", "neck", "shoulders",
+  "torso", "shirt", "waist", "legs",
+  "hand_left", "hand_right",
+  "tool_1", "tool_2",
+] as const;
+export type EquipSlot = (typeof EQUIP_SLOTS)[number];
+
 const ProductSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(120),
@@ -85,7 +93,12 @@ const ProductSchema = z.object({
   stock_enabled: z.boolean().default(false),
   stock: z.coerce.number().int().min(0).nullable().optional(),
   expiry_days: z.coerce.number().int().min(0).nullable().optional(),
-});
+  item_type: z.enum(["normal", "equipment"]).default("normal"),
+  equip_slot: z.enum(EQUIP_SLOTS).nullable().optional(),
+}).refine(
+  (d) => d.item_type === "normal" ? !d.equip_slot : !!d.equip_slot,
+  "Equipamento exige um slot; itens normais não devem ter slot"
+);
 
 export const listProducts = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUser();
