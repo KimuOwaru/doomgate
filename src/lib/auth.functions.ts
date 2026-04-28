@@ -74,12 +74,6 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
     if (refreshed !== null) profile.credits = refreshed;
   }
 
-  // Pending counts
-  const { data: friendReq } = await sb.from("friendships").select("id", { count: "exact", head: false })
-    .eq("addressee_id", userId).eq("status", "pending");
-  const { data: groupInv } = await sb.from("group_invites").select("id")
-    .eq("invited_user", userId).eq("status", "pending");
-
   // allowed categories
   const { data: allowed } = await sb.rpc("allowed_categories_for", { _user_id: userId });
   const { data: manage } = await sb.rpc("manage_categories_for", { _user_id: userId });
@@ -87,8 +81,8 @@ export const me = createServerFn({ method: "GET" }).handler(async () => {
   return {
     ...profile,
     isAdmin,
-    pendingFriends: friendReq?.length ?? 0,
-    pendingGroups: groupInv?.length ?? 0,
+    pendingFriends: 0,
+    pendingGroups: 0,
     allowedCategoryIds: (allowed as string[]) ?? [],
     manageCategoryIds: (manage as string[]) ?? [],
   };
