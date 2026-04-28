@@ -448,29 +448,41 @@ export const listTransactions = createServerFn({ method: "GET" }).handler(async 
 // ========== SALARIES ==========
 export const listSalaries = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
-  const { data } = await sb.from("salaries").select("*, profiles(username)").order("created_at", { ascending: false });
+  const { data } = await sb.from("salaries")
+    .select("*, profiles(username), user_groups(name)")
+    .order("created_at", { ascending: false });
   return data ?? [];
 });
 export const upsertSalary = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z.object({
       id: z.string().uuid().optional(),
-      user_id: z.string().uuid(),
+      target_kind: z.enum(["user", "group"]),
+      user_id: z.string().uuid().nullable().optional(),
+      group_id: z.string().uuid().nullable().optional(),
       amount: z.coerce.number().positive(),
       interval_days: z.coerce.number().int().min(1),
       active: z.boolean().default(true),
-    }).parse(input)
+    }).refine(
+      (d) => d.target_kind === "user" ? !!d.user_id : !!d.group_id,
+      "Selecione o usuário ou grupo"
+    ).parse(input)
   )
   .handler(async ({ data }) => {
     await requireAdmin();
+    const payload = {
+      user_id: data.target_kind === "user" ? data.user_id! : null,
+      group_id: data.target_kind === "group" ? data.group_id! : null,
+      amount: data.amount,
+      interval_days: data.interval_days,
+      active: data.active,
+    };
     if (data.id) {
       await sb.from("salaries").update({
-        amount: data.amount, interval_days: data.interval_days, active: data.active,
+        amount: payload.amount, interval_days: payload.interval_days, active: payload.active,
       }).eq("id", data.id);
     } else {
-      await sb.from("salaries").insert({
-        user_id: data.user_id, amount: data.amount, interval_days: data.interval_days, active: data.active,
-      });
+      await sb.from("salaries").insert(payload);
     }
     return { ok: true };
   });
@@ -482,167 +494,39 @@ export const deleteSalary = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ========== FRIENDSHIPS ==========
-export const sendFriendRequest = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ username: z.string().trim().min(1) }).parse(input))
+// ========== EQUIPMENT ==========
+export const listEquipped = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ user_id: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUser();
-    const { data: target } = await sb.from("profiles").select("id").ilike("username", data.username).maybeSingle();
-    if (!target) throw new Error("Usuário não encontrado");
-    if (target.id === userId) throw new Error("Você não pode adicionar a si mesmo");
-    const { error } = await sb.from("friendships").upsert({
-      requester_id: userId, addressee_id: target.id, status: "pending",
-    }, { onConflict: "requester_id,addressee_id" });
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-export const respondFriendRequest = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(input)
-  )
-  .handler(async ({ data }) => {
-    const userId = await requireUser();
-    const { data: row } = await sb.from("friendships").select("*").eq("id", data.id).maybeSingle();
-    if (!row || row.addressee_id !== userId) throw new Error("Pedido inválido");
-    await sb.from("friendships").update({ status: data.accept ? "accepted" : "declined" }).eq("id", data.id);
-    return { ok: true };
-  });
-export const listFriends = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUser();
-  const { data } = await sb.from("friendships")
-    .select("id, status, requester_id, addressee_id, requester:profiles!friendships_requester_id_fkey(username, display_name, avatar_url), addressee:profiles!friendships_addressee_id_fkey(username, display_name, avatar_url)")
-    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
-    .order("created_at", { ascending: false });
-  return data ?? [];
-});
-
-// ========== CHAT GROUPS ==========
-export const createGroup = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ name: z.string().trim().min(1).max(64) }).parse(input))
-  .handler(async ({ data }) => {
-    const userId = await requireUser();
-    const { data: g, error } = await sb.from("chat_groups").insert({
-      name: data.name, owner_id: userId,
-    }).select().single();
-    if (error) throw new Error(error.message);
-    await sb.from("group_members").insert({ group_id: g.id, user_id: userId });
-    return g;
+    let target = userId;
+    if (data.user_id && data.user_id !== userId) {
+      const { data: roles } = await sb.from("user_roles").select("role").eq("user_id", userId);
+      if (!roles?.some((r: { role: string }) => r.role === "admin")) throw new Error("Acesso negado");
+      target = data.user_id;
+    }
+    await sb.rpc("expire_old_stacks");
+    const { data: rows } = await sb.from("equipped_items")
+      .select("id, slot, product_id, expires_at, equipped_at, products(name, image_url, image_size, equip_slot)")
+      .eq("user_id", target);
+    return rows ?? [];
   });
 
-export const inviteToGroup = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z.object({ group_id: z.string().uuid(), username: z.string().trim().min(1) }).parse(input)
-  )
+export const equipItem = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ inventory_id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUser();
-    const { data: target } = await sb.from("profiles").select("id").ilike("username", data.username).maybeSingle();
-    if (!target) throw new Error("Usuário não encontrado");
-    const { data: member } = await sb.from("group_members").select("group_id")
-      .eq("group_id", data.group_id).eq("user_id", userId).maybeSingle();
-    if (!member) throw new Error("Você não pertence a esse grupo");
-    const { error } = await sb.from("group_invites").upsert({
-      group_id: data.group_id, invited_user: target.id, invited_by: userId, status: "pending",
-    }, { onConflict: "group_id,invited_user" });
+    const { error } = await sb.rpc("equip_item", { _user_id: userId, _inventory_id: data.inventory_id });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
-export const respondGroupInvite = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(input)
-  )
+export const unequipItem = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ slot: z.enum(EQUIP_SLOTS) }).parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUser();
-    const { data: inv } = await sb.from("group_invites").select("*").eq("id", data.id).maybeSingle();
-    if (!inv || inv.invited_user !== userId) throw new Error("Convite inválido");
-    await sb.from("group_invites").update({ status: data.accept ? "accepted" : "declined" }).eq("id", data.id);
-    if (data.accept) {
-      await sb.from("group_members").upsert({ group_id: inv.group_id, user_id: userId });
-    }
-    return { ok: true };
-  });
-
-export const listGroups = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUser();
-  const { data: memberships } = await sb.from("group_members").select("group_id").eq("user_id", userId);
-  const ids = (memberships ?? []).map((r: { group_id: string }) => r.group_id);
-  if (ids.length === 0) return [];
-  const { data } = await sb.from("chat_groups").select("*").in("id", ids).order("created_at", { ascending: false });
-  return data ?? [];
-});
-
-export const listInvites = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUser();
-  const { data } = await sb.from("group_invites")
-    .select("id, group_id, status, chat_groups(name), inviter:profiles!group_invites_invited_by_fkey(username)")
-    .eq("invited_user", userId).eq("status", "pending");
-  return data ?? [];
-});
-
-// ========== MESSAGES ==========
-export const sendMessage = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z.object({
-      recipient_username: z.string().optional().nullable(),
-      group_id: z.string().uuid().optional().nullable(),
-      body: z.string().max(2000).optional().nullable(),
-      image_url: z.string().url().optional().nullable(),
-    }).refine((d) => !!d.body || !!d.image_url, "Mensagem vazia")
-      .refine((d) => !!d.recipient_username !== !!d.group_id, "Escolha um destinatário OU um grupo")
-      .parse(input)
-  )
-  .handler(async ({ data }) => {
-    const userId = await requireUser();
-    let recipient_id: string | null = null;
-    if (data.recipient_username) {
-      const { data: r } = await sb.from("profiles").select("id").ilike("username", data.recipient_username).maybeSingle();
-      if (!r) throw new Error("Destinatário não encontrado");
-      recipient_id = r.id;
-      // Require accepted friendship
-      const { data: f } = await sb.from("friendships").select("status")
-        .or(`and(requester_id.eq.${userId},addressee_id.eq.${recipient_id}),and(requester_id.eq.${recipient_id},addressee_id.eq.${userId})`)
-        .eq("status", "accepted").maybeSingle();
-      if (!f) throw new Error("Vocês não são amigos ainda");
-    } else if (data.group_id) {
-      const { data: m } = await sb.from("group_members").select("group_id, muted")
-        .eq("group_id", data.group_id).eq("user_id", userId).maybeSingle();
-      if (!m) throw new Error("Você não pertence a esse grupo");
-      if (m.muted) throw new Error("Você está silenciado neste grupo");
-    }
-    const { error } = await sb.from("messages").insert({
-      sender_id: userId, recipient_id, group_id: data.group_id ?? null,
-      body: data.body ?? null, image_url: data.image_url ?? null,
-    });
+    const { error } = await sb.rpc("unequip_item", { _user_id: userId, _slot: data.slot });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
 
-export const listMessages = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z.object({
-      with_username: z.string().optional().nullable(),
-      group_id: z.string().uuid().optional().nullable(),
-    }).parse(input)
-  )
-  .handler(async ({ data }) => {
-    const userId = await requireUser();
-    if (data.group_id) {
-      const { data: m } = await sb.from("group_members").select("group_id")
-        .eq("group_id", data.group_id).eq("user_id", userId).maybeSingle();
-      if (!m) throw new Error("Não pertence");
-      const { data: rows } = await sb.from("messages")
-        .select("id, body, image_url, created_at, sender_id, profiles:sender_id(username)")
-        .eq("group_id", data.group_id).order("created_at", { ascending: true }).limit(200);
-      return rows ?? [];
-    }
-    if (data.with_username) {
-      const { data: other } = await sb.from("profiles").select("id").ilike("username", data.with_username).maybeSingle();
-      if (!other) return [];
-      const { data: rows } = await sb.from("messages")
-        .select("id, body, image_url, created_at, sender_id, profiles:sender_id(username)")
-        .or(`and(sender_id.eq.${userId},recipient_id.eq.${other.id}),and(sender_id.eq.${other.id},recipient_id.eq.${userId})`)
-        .order("created_at", { ascending: true }).limit(200);
-      return rows ?? [];
-    }
-    return [];
-  });
