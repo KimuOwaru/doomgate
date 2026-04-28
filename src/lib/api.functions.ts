@@ -74,6 +74,14 @@ export const deleteCategory = createServerFn({ method: "POST" })
   });
 
 // ========== PRODUCTS ==========
+// Slots usados em produtos (admin escolhe). 'tool' é genérico — vai para tool_1 ou tool_2.
+export const PRODUCT_EQUIP_SLOTS = [
+  "head", "hair", "neck", "shoulders",
+  "torso", "shirt", "waist", "legs",
+  "hand_left", "hand_right",
+  "tool",
+] as const;
+// Slots físicos do avatar (onde o item realmente é equipado).
 export const EQUIP_SLOTS = [
   "head", "hair", "neck", "shoulders",
   "torso", "shirt", "waist", "legs",
@@ -81,6 +89,7 @@ export const EQUIP_SLOTS = [
   "tool_1", "tool_2",
 ] as const;
 export type EquipSlot = (typeof EQUIP_SLOTS)[number];
+export type ProductEquipSlot = (typeof PRODUCT_EQUIP_SLOTS)[number];
 
 const ProductSchema = z.object({
   id: z.string().uuid().optional(),
