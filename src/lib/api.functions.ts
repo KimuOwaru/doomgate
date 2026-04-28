@@ -132,6 +132,8 @@ export const upsertProduct = createServerFn({ method: "POST" })
       stock_enabled: data.stock_enabled,
       stock: data.stock_enabled ? (data.stock ?? 0) : null,
       expiry_days: data.expiry_days && data.expiry_days > 0 ? data.expiry_days : null,
+      item_type: data.item_type,
+      equip_slot: data.item_type === "equipment" ? data.equip_slot : null,
       updated_at: new Date().toISOString(),
     };
     if (data.id) {
