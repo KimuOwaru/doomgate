@@ -8,7 +8,6 @@ import {
   listSalaries, upsertSalary, deleteSalary, listUsers, listUserGroups,
   EQUIP_SLOTS, type EquipSlot,
 } from "@/lib/api.functions";
-import { EQUIP_SLOTS, type EquipSlot } from "@/lib/api.functions";
 import { SLOT_LABELS } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
