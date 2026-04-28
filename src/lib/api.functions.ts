@@ -190,7 +190,7 @@ export const listInventory = createServerFn({ method: "POST" })
     }
     await sb.rpc("expire_old_stacks");
     const { data: inv } = await sb.from("inventory")
-      .select("id, product_id, quantity, expires_at, created_at, products(name, image_url, image_size, expiry_days)")
+      .select("id, product_id, quantity, expires_at, created_at, products(name, image_url, image_size, expiry_days, item_type, equip_slot)")
       .eq("user_id", target)
       .order("created_at", { ascending: false });
     return inv ?? [];
