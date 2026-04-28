@@ -259,6 +259,27 @@ function UsersTab() {
           </Card>
 
           <Card className="p-4 space-y-3">
+            <h3 className="font-semibold flex items-center gap-2"><Package className="h-4 w-4" /> Itens equipados</h3>
+            {equipped.length === 0 ? (
+              <div className="text-sm text-muted-foreground">Nada equipado</div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {equipped.map((e) => (
+                  <div key={e.id} className="flex items-center gap-2 border border-border rounded p-2">
+                    {e.products?.image_url
+                      ? <img src={e.products.image_url} alt="" className="h-10 w-10 rounded object-cover" />
+                      : <div className="h-10 w-10 rounded bg-muted" />}
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium truncate">{e.products?.name}</div>
+                      <div className="text-[10px] text-muted-foreground">{SLOT_LABELS[e.slot]}{e.expires_at ? " ⏳" : ""}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card className="p-4 space-y-3">
             <h3 className="font-semibold">Grupos de permissão</h3>
             {groups.map((g) => {
               const has = memberships.includes(g.id);
