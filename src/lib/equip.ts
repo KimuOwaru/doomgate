@@ -1,5 +1,6 @@
-import type { EquipSlot } from "./api.functions";
+import type { EquipSlot, ProductEquipSlot } from "./api.functions";
 
+// Labels dos slots físicos (avatar)
 export const SLOT_LABELS: Record<EquipSlot, string> = {
   head: "Cabeça",
   hair: "Cabelo",
@@ -13,6 +14,21 @@ export const SLOT_LABELS: Record<EquipSlot, string> = {
   hand_right: "Mão direita",
   tool_1: "Ferramenta 1",
   tool_2: "Ferramenta 2",
+};
+
+// Labels dos tipos de slot que o admin escolhe ao criar produto
+export const PRODUCT_SLOT_LABELS: Record<ProductEquipSlot, string> = {
+  head: "Cabeça",
+  hair: "Cabelo",
+  neck: "Pescoço",
+  shoulders: "Ombros",
+  torso: "Torso",
+  shirt: "Camisa",
+  waist: "Cintura",
+  legs: "Calça",
+  hand_left: "Mão esquerda",
+  hand_right: "Mão direita",
+  tool: "Ferramenta",
 };
 
 // Layout do avatar: ordem visual dos slots
@@ -30,3 +46,9 @@ export const SLOT_LAYOUT: { slot: EquipSlot; row: number; col: number }[] = [
   { slot: "tool_1", row: 7, col: 0 },
   { slot: "tool_2", row: 7, col: 2 },
 ];
+
+// Slots físicos que aceitam um produto com determinado slot lógico
+export function physicalSlotsFor(productSlot: ProductEquipSlot): EquipSlot[] {
+  if (productSlot === "tool") return ["tool_1", "tool_2"];
+  return [productSlot as EquipSlot];
+}

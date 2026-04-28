@@ -6,9 +6,9 @@ import {
   listCategories, createCategory, deleteCategory,
   listProducts, upsertProduct, deleteProduct,
   listSalaries, upsertSalary, deleteSalary, listUsers, listUserGroups,
-  EQUIP_SLOTS, type EquipSlot,
+  PRODUCT_EQUIP_SLOTS, type ProductEquipSlot,
 } from "@/lib/api.functions";
-import { SLOT_LABELS } from "@/lib/equip";
+import { PRODUCT_SLOT_LABELS } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,7 @@ type Prod = {
   id: string; name: string; description: string | null; price: number; image_url: string | null;
   image_size: string; stock_enabled: boolean; stock: number | null; expiry_days: number | null;
   category_id: string | null; categories?: { name: string } | null;
-  item_type: "normal" | "equipment"; equip_slot: EquipSlot | null;
+  item_type: "normal" | "equipment"; equip_slot: ProductEquipSlot | null;
 };
 type Salary = {
   id: string; user_id: string | null; group_id: string | null;
@@ -213,10 +213,10 @@ function ProductsTab() {
             {editing.item_type === "equipment" && (
               <div>
                 <Label>Slot de equipamento</Label>
-                <Select value={editing.equip_slot ?? "head"} onValueChange={(v) => setEditing({ ...editing, equip_slot: v as EquipSlot })}>
+                <Select value={editing.equip_slot ?? "head"} onValueChange={(v) => setEditing({ ...editing, equip_slot: v as ProductEquipSlot })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {EQUIP_SLOTS.map((s) => <SelectItem key={s} value={s}>{SLOT_LABELS[s]}</SelectItem>)}
+                    {PRODUCT_EQUIP_SLOTS.map((s) => <SelectItem key={s} value={s}>{PRODUCT_SLOT_LABELS[s]}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -231,7 +231,7 @@ function ProductsTab() {
           <div key={p.id} className="p-3 flex items-center gap-3">
             {p.image_url ? <img src={p.image_url} className="h-10 w-10 rounded object-cover" alt="" /> : <div className="h-10 w-10 rounded bg-muted" />}
             <div className="flex-1 min-w-0">
-              <div className="font-medium">{p.name}{p.item_type === "equipment" && p.equip_slot && <span className="ml-2 text-[10px] uppercase tracking-wide bg-primary/15 text-primary rounded px-1.5 py-0.5">{SLOT_LABELS[p.equip_slot]}</span>}</div>
+              <div className="font-medium">{p.name}{p.item_type === "equipment" && p.equip_slot && <span className="ml-2 text-[10px] uppercase tracking-wide bg-primary/15 text-primary rounded px-1.5 py-0.5">{PRODUCT_SLOT_LABELS[p.equip_slot]}</span>}</div>
               <div className="text-xs text-muted-foreground">{p.categories?.name ?? "—"} · 💰 {Number(p.price).toFixed(2)}{p.stock_enabled && ` · estoque ${p.stock}`}{p.expiry_days && ` · ⏳ ${p.expiry_days}d`}</div>
             </div>
             <Button size="sm" variant="ghost" onClick={() => setEditing(p)}><Edit className="h-4 w-4" /></Button>

@@ -74,6 +74,14 @@ export const deleteCategory = createServerFn({ method: "POST" })
   });
 
 // ========== PRODUCTS ==========
+// Slots usados em produtos (admin escolhe). 'tool' é genérico — vai para tool_1 ou tool_2.
+export const PRODUCT_EQUIP_SLOTS = [
+  "head", "hair", "neck", "shoulders",
+  "torso", "shirt", "waist", "legs",
+  "hand_left", "hand_right",
+  "tool",
+] as const;
+// Slots físicos do avatar (onde o item realmente é equipado).
 export const EQUIP_SLOTS = [
   "head", "hair", "neck", "shoulders",
   "torso", "shirt", "waist", "legs",
@@ -81,6 +89,7 @@ export const EQUIP_SLOTS = [
   "tool_1", "tool_2",
 ] as const;
 export type EquipSlot = (typeof EQUIP_SLOTS)[number];
+export type ProductEquipSlot = (typeof PRODUCT_EQUIP_SLOTS)[number];
 
 const ProductSchema = z.object({
   id: z.string().uuid().optional(),
@@ -94,7 +103,7 @@ const ProductSchema = z.object({
   stock: z.coerce.number().int().min(0).nullable().optional(),
   expiry_days: z.coerce.number().int().min(0).nullable().optional(),
   item_type: z.enum(["normal", "equipment"]).default("normal"),
-  equip_slot: z.enum(EQUIP_SLOTS).nullable().optional(),
+  equip_slot: z.enum(PRODUCT_EQUIP_SLOTS).nullable().optional(),
 }).refine(
   (d) => d.item_type === "normal" ? !d.equip_slot : !!d.equip_slot,
   "Equipamento exige um slot; itens normais não devem ter slot"
@@ -181,7 +190,7 @@ export const listInventory = createServerFn({ method: "POST" })
     }
     await sb.rpc("expire_old_stacks");
     const { data: inv } = await sb.from("inventory")
-      .select("id, product_id, quantity, expires_at, created_at, products(name, image_url, image_size, expiry_days)")
+      .select("id, product_id, quantity, expires_at, created_at, products(name, image_url, image_size, expiry_days, item_type, equip_slot)")
       .eq("user_id", target)
       .order("created_at", { ascending: false });
     return inv ?? [];

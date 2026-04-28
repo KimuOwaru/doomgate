@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
-import { listInventory, listEquipped, equipItem, unequipItem, type EquipSlot } from "@/lib/api.functions";
-import { SLOT_LABELS, SLOT_LAYOUT } from "@/lib/equip";
+import { listInventory, listEquipped, equipItem, unequipItem, type EquipSlot, type ProductEquipSlot } from "@/lib/api.functions";
+import { SLOT_LABELS, SLOT_LAYOUT, PRODUCT_SLOT_LABELS, physicalSlotsFor } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Countdown } from "@/components/Countdown";
 import { Package2, Shirt } from "lucide-react";
@@ -18,12 +17,12 @@ type InvRow = {
   id: string; product_id: string; quantity: number; expires_at: string | null;
   products: {
     name: string; image_url: string | null; image_size: string;
-    expiry_days: number | null; item_type?: "normal" | "equipment"; equip_slot?: EquipSlot | null;
+    expiry_days: number | null; item_type?: "normal" | "equipment"; equip_slot?: ProductEquipSlot | null;
   } | null;
 };
 type EquippedRow = {
   id: string; slot: EquipSlot; product_id: string; expires_at: string | null;
-  products: { name: string; image_url: string | null; image_size: string; equip_slot: EquipSlot | null } | null;
+  products: { name: string; image_url: string | null; image_size: string; equip_slot: ProductEquipSlot | null } | null;
 };
 
 const SIZE: Record<string, string> = { small: "h-20", medium: "h-32", large: "h-44" };
@@ -89,11 +88,13 @@ function PocketTab() {
   );
 }
 
+type DragState = { inventory_id: string; productSlot: ProductEquipSlot; targets: EquipSlot[] } | null;
+
 function EquipmentTab() {
   const [pocket, setPocket] = useState<InvRow[]>([]);
   const [equipped, setEquipped] = useState<EquippedRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [dragging, setDragging] = useState<{ kind: "pocket"; inventory_id: string; slot: EquipSlot } | { kind: "equipped"; slot: EquipSlot } | null>(null);
+  const [dragging, setDragging] = useState<DragState>(null);
 
   const reload = useCallback(async () => {
     const [p, e] = await Promise.all([
@@ -134,28 +135,36 @@ function EquipmentTab() {
           <p className="text-sm text-muted-foreground py-8 text-center">Nenhum equipamento no bolso. Compre na loja.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-            {equippable.map((r) => (
-              <button
-                key={r.id}
-                draggable
-                onDragStart={() => setDragging({ kind: "pocket", inventory_id: r.id, slot: r.products!.equip_slot! })}
-                onDragEnd={() => setDragging(null)}
-                onDoubleClick={() => doEquip(r.id)}
-                className="group border border-border rounded-lg p-2 bg-card hover:border-primary transition cursor-grab active:cursor-grabbing text-left"
-                title="Arraste para um slot ou dê duplo-clique"
-              >
-                <div className="bg-muted h-20 rounded grid place-items-center overflow-hidden mb-1">
-                  {r.products?.image_url
-                    ? <img src={r.products.image_url} alt="" className="w-full h-full object-cover" />
-                    : <Package2 className="h-6 w-6 text-muted-foreground/40" />}
-                </div>
-                <div className="text-xs font-medium truncate">{r.products?.name}</div>
-                <div className="text-[10px] text-muted-foreground">{SLOT_LABELS[r.products!.equip_slot!]} · x{r.quantity}</div>
-              </button>
-            ))}
+            {equippable.map((r) => {
+              const productSlot = r.products!.equip_slot!;
+              const targets = physicalSlotsFor(productSlot);
+              return (
+                <button
+                  key={r.id}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", r.id);
+                    setDragging({ inventory_id: r.id, productSlot, targets });
+                  }}
+                  onDragEnd={() => setDragging(null)}
+                  onDoubleClick={() => doEquip(r.id)}
+                  className="group border border-border rounded-lg p-2 bg-card hover:border-primary transition cursor-grab active:cursor-grabbing text-left"
+                  title="Arraste para um slot ou dê duplo-clique"
+                >
+                  <div className="bg-muted h-20 rounded grid place-items-center overflow-hidden mb-1">
+                    {r.products?.image_url
+                      ? <img src={r.products.image_url} alt="" className="w-full h-full object-cover pointer-events-none" />
+                      : <Package2 className="h-6 w-6 text-muted-foreground/40" />}
+                  </div>
+                  <div className="text-xs font-medium truncate">{r.products?.name}</div>
+                  <div className="text-[10px] text-muted-foreground">{PRODUCT_SLOT_LABELS[productSlot]} · x{r.quantity}</div>
+                </button>
+              );
+            })}
           </div>
         )}
-        <p className="text-xs text-muted-foreground">Dica: arraste para o slot correspondente do avatar ao lado, ou dê duplo-clique.</p>
+        <p className="text-xs text-muted-foreground">Dica: arraste para o slot correspondente do avatar ao lado, ou dê duplo-clique para equipar automaticamente.</p>
       </Card>
 
       {/* Avatar */}
@@ -165,7 +174,9 @@ function EquipmentTab() {
           equippedBySlot={equippedBySlot}
           dragging={dragging}
           onDrop={(slot) => {
-            if (dragging?.kind === "pocket" && dragging.slot === slot) doEquip(dragging.inventory_id);
+            if (dragging && dragging.targets.includes(slot)) {
+              doEquip(dragging.inventory_id);
+            }
             setDragging(null);
           }}
           onUnequip={doUnequip}
@@ -179,7 +190,7 @@ function AvatarGrid({
   equippedBySlot, dragging, onDrop, onUnequip,
 }: {
   equippedBySlot: Map<EquipSlot, EquippedRow>;
-  dragging: { kind: "pocket"; inventory_id: string; slot: EquipSlot } | { kind: "equipped"; slot: EquipSlot } | null;
+  dragging: DragState;
   onDrop: (slot: EquipSlot) => void;
   onUnequip: (slot: EquipSlot) => void;
 }) {
@@ -187,27 +198,26 @@ function AvatarGrid({
     <div className="grid grid-cols-3 gap-2">
       {SLOT_LAYOUT.map(({ slot, row, col }) => {
         const eq = equippedBySlot.get(slot);
-        const isHighlighted = dragging?.kind === "pocket" && dragging.slot === slot;
+        const isHighlighted = !!dragging && dragging.targets.includes(slot);
         return (
           <div
             key={slot}
             style={{ gridRow: row + 1, gridColumn: col + 1 }}
-            onDragOver={(e) => { if (dragging?.kind === "pocket" && dragging.slot === slot) e.preventDefault(); }}
-            onDrop={() => onDrop(slot)}
-            className={`border-2 border-dashed rounded-lg aspect-square flex flex-col items-center justify-center text-center p-1 transition ${
-              isHighlighted ? "border-primary bg-primary/10" :
+            onDragOver={(e) => { if (isHighlighted) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }}
+            onDrop={(e) => { e.preventDefault(); onDrop(slot); }}
+            className={`relative border-2 border-dashed rounded-lg aspect-square flex flex-col items-center justify-center text-center p-1 transition ${
+              isHighlighted ? "border-primary bg-primary/15 ring-2 ring-primary/40" :
               eq ? "border-primary/40 bg-card" : "border-border bg-muted/20"
             }`}
           >
             {eq ? (
-              <button onClick={() => onUnequip(slot)} title="Clique para desequipar" className="w-full h-full flex flex-col items-center justify-center group">
+              <button onClick={() => onUnequip(slot)} title={`${eq.products?.name ?? "Item"} — clique para desequipar`} className="w-full h-full flex flex-col items-center justify-center group">
                 {eq.products?.image_url
-                  ? <img src={eq.products.image_url} alt={eq.products.name} className="w-full h-full object-cover rounded" />
+                  ? <img src={eq.products.image_url} alt={eq.products.name} className="w-full h-full object-cover rounded pointer-events-none" />
                   : <Package2 className="h-6 w-6 text-muted-foreground/60" />}
-                <span className="text-[9px] truncate w-full opacity-0 group-hover:opacity-100 absolute bg-background/80 px-1">desequipar</span>
               </button>
             ) : (
-              <span className="text-[10px] text-muted-foreground leading-tight">{SLOT_LABELS[slot]}</span>
+              <span className="text-[10px] text-muted-foreground leading-tight pointer-events-none">{SLOT_LABELS[slot]}</span>
             )}
           </div>
         );
