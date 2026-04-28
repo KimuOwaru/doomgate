@@ -35,164 +35,32 @@ export type Database = {
         }
         Relationships: []
       }
-      chat_groups: {
+      equipped_items: {
         Row: {
-          avatar_url: string | null
-          created_at: string
+          equipped_at: string
+          expires_at: string | null
           id: string
-          name: string
-          owner_id: string
-        }
-        Insert: {
-          avatar_url?: string | null
-          created_at?: string
-          id?: string
-          name: string
-          owner_id: string
-        }
-        Update: {
-          avatar_url?: string | null
-          created_at?: string
-          id?: string
-          name?: string
-          owner_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "chat_groups_owner_id_fkey"
-            columns: ["owner_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      friendships: {
-        Row: {
-          addressee_id: string
-          created_at: string
-          id: string
-          requester_id: string
-          status: Database["public"]["Enums"]["friendship_status"]
-        }
-        Insert: {
-          addressee_id: string
-          created_at?: string
-          id?: string
-          requester_id: string
-          status?: Database["public"]["Enums"]["friendship_status"]
-        }
-        Update: {
-          addressee_id?: string
-          created_at?: string
-          id?: string
-          requester_id?: string
-          status?: Database["public"]["Enums"]["friendship_status"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "friendships_addressee_id_fkey"
-            columns: ["addressee_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "friendships_requester_id_fkey"
-            columns: ["requester_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      group_invites: {
-        Row: {
-          created_at: string
-          group_id: string
-          id: string
-          invited_by: string
-          invited_user: string
-          status: Database["public"]["Enums"]["group_invite_status"]
-        }
-        Insert: {
-          created_at?: string
-          group_id: string
-          id?: string
-          invited_by: string
-          invited_user: string
-          status?: Database["public"]["Enums"]["group_invite_status"]
-        }
-        Update: {
-          created_at?: string
-          group_id?: string
-          id?: string
-          invited_by?: string
-          invited_user?: string
-          status?: Database["public"]["Enums"]["group_invite_status"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "group_invites_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "chat_groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_invites_invited_by_fkey"
-            columns: ["invited_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_invites_invited_user_fkey"
-            columns: ["invited_user"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      group_members: {
-        Row: {
-          group_id: string
-          joined_at: string
-          muted: boolean
-          role: string
+          product_id: string
+          slot: Database["public"]["Enums"]["equip_slot"]
           user_id: string
         }
         Insert: {
-          group_id: string
-          joined_at?: string
-          muted?: boolean
-          role?: string
+          equipped_at?: string
+          expires_at?: string | null
+          id?: string
+          product_id: string
+          slot: Database["public"]["Enums"]["equip_slot"]
           user_id: string
         }
         Update: {
-          group_id?: string
-          joined_at?: string
-          muted?: boolean
-          role?: string
+          equipped_at?: string
+          expires_at?: string | null
+          id?: string
+          product_id?: string
+          slot?: Database["public"]["Enums"]["equip_slot"]
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "group_members_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "chat_groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_members_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       inventory: {
         Row: {
@@ -236,67 +104,17 @@ export type Database = {
           },
         ]
       }
-      messages: {
-        Row: {
-          body: string | null
-          created_at: string
-          group_id: string | null
-          id: string
-          image_url: string | null
-          recipient_id: string | null
-          sender_id: string
-        }
-        Insert: {
-          body?: string | null
-          created_at?: string
-          group_id?: string | null
-          id?: string
-          image_url?: string | null
-          recipient_id?: string | null
-          sender_id: string
-        }
-        Update: {
-          body?: string | null
-          created_at?: string
-          group_id?: string | null
-          id?: string
-          image_url?: string | null
-          recipient_id?: string | null
-          sender_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "messages_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "chat_groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "messages_recipient_id_fkey"
-            columns: ["recipient_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "messages_sender_id_fkey"
-            columns: ["sender_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       products: {
         Row: {
           category_id: string | null
           created_at: string
           description: string | null
+          equip_slot: Database["public"]["Enums"]["equip_slot"] | null
           expiry_days: number | null
           id: string
           image_size: string
           image_url: string | null
+          item_type: Database["public"]["Enums"]["item_type"]
           name: string
           price: number
           stock: number | null
@@ -307,10 +125,12 @@ export type Database = {
           category_id?: string | null
           created_at?: string
           description?: string | null
+          equip_slot?: Database["public"]["Enums"]["equip_slot"] | null
           expiry_days?: number | null
           id?: string
           image_size?: string
           image_url?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
           name: string
           price?: number
           stock?: number | null
@@ -321,10 +141,12 @@ export type Database = {
           category_id?: string | null
           created_at?: string
           description?: string | null
+          equip_slot?: Database["public"]["Enums"]["equip_slot"] | null
           expiry_days?: number | null
           id?: string
           image_size?: string
           image_url?: string | null
+          item_type?: Database["public"]["Enums"]["item_type"]
           name?: string
           price?: number
           stock?: number | null
@@ -400,28 +222,31 @@ export type Database = {
           active: boolean
           amount: number
           created_at: string
+          group_id: string | null
           id: string
           interval_days: number
           next_payout_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           active?: boolean
           amount: number
           created_at?: string
+          group_id?: string | null
           id?: string
           interval_days: number
           next_payout_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           active?: boolean
           amount?: number
           created_at?: string
+          group_id?: string | null
           id?: string
           interval_days?: number
           next_payout_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -930,6 +755,23 @@ export type Database = {
         }
         Returns: string
       }
+      equip_item: {
+        Args: { _inventory_id: string; _user_id: string }
+        Returns: {
+          equipped_at: string
+          expires_at: string | null
+          id: string
+          product_id: string
+          slot: Database["public"]["Enums"]["equip_slot"]
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "equipped_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       execute_trade: {
         Args: { _trade_id: string }
         Returns: {
@@ -1067,6 +909,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      unequip_item: {
+        Args: {
+          _slot: Database["public"]["Enums"]["equip_slot"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
       verify_login: {
         Args: { _password: string; _username: string }
         Returns: string
@@ -1075,8 +924,20 @@ export type Database = {
     Enums: {
       account_type: "personal" | "corporate"
       app_role: "admin" | "user"
-      friendship_status: "pending" | "accepted" | "declined" | "blocked"
-      group_invite_status: "pending" | "accepted" | "declined"
+      equip_slot:
+        | "head"
+        | "hair"
+        | "neck"
+        | "shoulders"
+        | "torso"
+        | "shirt"
+        | "waist"
+        | "legs"
+        | "hand_left"
+        | "hand_right"
+        | "tool_1"
+        | "tool_2"
+      item_type: "normal" | "equipment"
       tax_charge_status: "pending" | "paid" | "overdue"
       trade_status:
         | "pending"
@@ -1217,8 +1078,21 @@ export const Constants = {
     Enums: {
       account_type: ["personal", "corporate"],
       app_role: ["admin", "user"],
-      friendship_status: ["pending", "accepted", "declined", "blocked"],
-      group_invite_status: ["pending", "accepted", "declined"],
+      equip_slot: [
+        "head",
+        "hair",
+        "neck",
+        "shoulders",
+        "torso",
+        "shirt",
+        "waist",
+        "legs",
+        "hand_left",
+        "hand_right",
+        "tool_1",
+        "tool_2",
+      ],
+      item_type: ["normal", "equipment"],
       tax_charge_status: ["pending", "paid", "overdue"],
       trade_status: [
         "pending",

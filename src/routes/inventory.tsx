@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { listInventory } from "@/lib/api.functions";
+import { useEffect, useState, useCallback } from "react";
+import { listInventory, listEquipped, equipItem, unequipItem, type EquipSlot } from "@/lib/api.functions";
+import { SLOT_LABELS, SLOT_LAYOUT } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Countdown } from "@/components/Countdown";
-import { Package2 } from "lucide-react";
+import { Package2, Shirt } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/inventory")({
   component: Inventory,
@@ -12,12 +16,38 @@ export const Route = createFileRoute("/inventory")({
 
 type InvRow = {
   id: string; product_id: string; quantity: number; expires_at: string | null;
-  products: { name: string; image_url: string | null; image_size: string; expiry_days: number | null } | null;
+  products: {
+    name: string; image_url: string | null; image_size: string;
+    expiry_days: number | null; item_type?: "normal" | "equipment"; equip_slot?: EquipSlot | null;
+  } | null;
+};
+type EquippedRow = {
+  id: string; slot: EquipSlot; product_id: string; expires_at: string | null;
+  products: { name: string; image_url: string | null; image_size: string; equip_slot: EquipSlot | null } | null;
 };
 
 const SIZE: Record<string, string> = { small: "h-20", medium: "h-32", large: "h-44" };
 
 function Inventory() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-gradient">Inventário</h1>
+        <p className="text-muted-foreground text-sm">Itens com validade ficam em stacks separados por tempo.</p>
+      </div>
+      <Tabs defaultValue="pocket">
+        <TabsList>
+          <TabsTrigger value="pocket"><Package2 className="h-4 w-4 mr-1" /> Bolso</TabsTrigger>
+          <TabsTrigger value="equip"><Shirt className="h-4 w-4 mr-1" /> Equipamentos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pocket"><PocketTab /></TabsContent>
+        <TabsContent value="equip"><EquipmentTab /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function PocketTab() {
   const [rows, setRows] = useState<InvRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,41 +57,161 @@ function Inventory() {
     return () => clearInterval(i);
   }, []);
 
+  if (loading) return <div className="text-center text-muted-foreground py-12">Carregando...</div>;
+  if (rows.length === 0) return (
+    <div className="text-center py-16 text-muted-foreground">
+      <Package2 className="h-12 w-12 mx-auto mb-3 opacity-50" />
+      Inventário vazio
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gradient">Inventário</h1>
-        <p className="text-muted-foreground text-sm">Itens com validade ficam em stacks separados por tempo.</p>
-      </div>
-      {loading ? (
-        <div className="text-center text-muted-foreground py-12">Carregando...</div>
-      ) : rows.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <Package2 className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          Inventário vazio
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {rows.map((r) => (
+        <Card key={r.id} className="overflow-hidden shadow-card">
+          <div className={`bg-muted ${SIZE[r.products?.image_size ?? "medium"]} grid place-items-center overflow-hidden`}>
+            {r.products?.image_url ? (
+              <img src={r.products.image_url} alt={r.products.name} className="w-full h-full object-cover" />
+            ) : (
+              <Package2 className="h-10 w-10 text-muted-foreground/40" />
+            )}
+          </div>
+          <div className="p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium leading-tight">{r.products?.name ?? "Item"}</span>
+              <Badge variant="secondary">x{r.quantity}</Badge>
+            </div>
+            {r.expires_at && <Countdown to={r.expires_at} />}
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function EquipmentTab() {
+  const [pocket, setPocket] = useState<InvRow[]>([]);
+  const [equipped, setEquipped] = useState<EquippedRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dragging, setDragging] = useState<{ kind: "pocket"; inventory_id: string; slot: EquipSlot } | { kind: "equipped"; slot: EquipSlot } | null>(null);
+
+  const reload = useCallback(async () => {
+    const [p, e] = await Promise.all([
+      listInventory({ data: {} }),
+      listEquipped({ data: {} }),
+    ]);
+    setPocket(p as InvRow[]);
+    setEquipped(e as EquippedRow[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void reload(); }, [reload]);
+
+  const equippable = pocket.filter((r) => r.products?.item_type === "equipment" && r.products?.equip_slot);
+  const equippedBySlot = new Map<EquipSlot, EquippedRow>();
+  equipped.forEach((e) => equippedBySlot.set(e.slot, e));
+
+  async function doEquip(inventory_id: string) {
+    try { await equipItem({ data: { inventory_id } }); await reload(); }
+    catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Erro"); }
+  }
+  async function doUnequip(slot: EquipSlot) {
+    try { await unequipItem({ data: { slot } }); await reload(); }
+    catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Erro"); }
+  }
+
+  if (loading) return <div className="text-center text-muted-foreground py-12">Carregando...</div>;
+
+  return (
+    <div className="grid lg:grid-cols-[1fr_360px] gap-4">
+      {/* Bolso (só itens equipáveis) */}
+      <Card className="p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">Bolso — equipamentos</h3>
+          <Badge variant="outline">{equippable.length}</Badge>
         </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {rows.map((r) => (
-            <Card key={r.id} className="overflow-hidden shadow-card">
-              <div className={`bg-muted ${SIZE[r.products?.image_size ?? "medium"]} grid place-items-center overflow-hidden`}>
-                {r.products?.image_url ? (
-                  <img src={r.products.image_url} alt={r.products.name} className="w-full h-full object-cover" />
-                ) : (
-                  <Package2 className="h-10 w-10 text-muted-foreground/40" />
-                )}
-              </div>
-              <div className="p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium leading-tight">{r.products?.name ?? "Item"}</span>
-                  <Badge variant="secondary">x{r.quantity}</Badge>
+        {equippable.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-8 text-center">Nenhum equipamento no bolso. Compre na loja.</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            {equippable.map((r) => (
+              <button
+                key={r.id}
+                draggable
+                onDragStart={() => setDragging({ kind: "pocket", inventory_id: r.id, slot: r.products!.equip_slot! })}
+                onDragEnd={() => setDragging(null)}
+                onDoubleClick={() => doEquip(r.id)}
+                className="group border border-border rounded-lg p-2 bg-card hover:border-primary transition cursor-grab active:cursor-grabbing text-left"
+                title="Arraste para um slot ou dê duplo-clique"
+              >
+                <div className="bg-muted h-20 rounded grid place-items-center overflow-hidden mb-1">
+                  {r.products?.image_url
+                    ? <img src={r.products.image_url} alt="" className="w-full h-full object-cover" />
+                    : <Package2 className="h-6 w-6 text-muted-foreground/40" />}
                 </div>
-                {r.expires_at && <Countdown to={r.expires_at} />}
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+                <div className="text-xs font-medium truncate">{r.products?.name}</div>
+                <div className="text-[10px] text-muted-foreground">{SLOT_LABELS[r.products!.equip_slot!]} · x{r.quantity}</div>
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">Dica: arraste para o slot correspondente do avatar ao lado, ou dê duplo-clique.</p>
+      </Card>
+
+      {/* Avatar */}
+      <Card className="p-4">
+        <h3 className="font-semibold mb-3">Avatar</h3>
+        <AvatarGrid
+          equippedBySlot={equippedBySlot}
+          dragging={dragging}
+          onDrop={(slot) => {
+            if (dragging?.kind === "pocket" && dragging.slot === slot) doEquip(dragging.inventory_id);
+            setDragging(null);
+          }}
+          onUnequip={doUnequip}
+        />
+      </Card>
+    </div>
+  );
+}
+
+function AvatarGrid({
+  equippedBySlot, dragging, onDrop, onUnequip,
+}: {
+  equippedBySlot: Map<EquipSlot, EquippedRow>;
+  dragging: { kind: "pocket"; inventory_id: string; slot: EquipSlot } | { kind: "equipped"; slot: EquipSlot } | null;
+  onDrop: (slot: EquipSlot) => void;
+  onUnequip: (slot: EquipSlot) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {SLOT_LAYOUT.map(({ slot, row, col }) => {
+        const eq = equippedBySlot.get(slot);
+        const isHighlighted = dragging?.kind === "pocket" && dragging.slot === slot;
+        return (
+          <div
+            key={slot}
+            style={{ gridRow: row + 1, gridColumn: col + 1 }}
+            onDragOver={(e) => { if (dragging?.kind === "pocket" && dragging.slot === slot) e.preventDefault(); }}
+            onDrop={() => onDrop(slot)}
+            className={`border-2 border-dashed rounded-lg aspect-square flex flex-col items-center justify-center text-center p-1 transition ${
+              isHighlighted ? "border-primary bg-primary/10" :
+              eq ? "border-primary/40 bg-card" : "border-border bg-muted/20"
+            }`}
+          >
+            {eq ? (
+              <button onClick={() => onUnequip(slot)} title="Clique para desequipar" className="w-full h-full flex flex-col items-center justify-center group">
+                {eq.products?.image_url
+                  ? <img src={eq.products.image_url} alt={eq.products.name} className="w-full h-full object-cover rounded" />
+                  : <Package2 className="h-6 w-6 text-muted-foreground/60" />}
+                <span className="text-[9px] truncate w-full opacity-0 group-hover:opacity-100 absolute bg-background/80 px-1">desequipar</span>
+              </button>
+            ) : (
+              <span className="text-[10px] text-muted-foreground leading-tight">{SLOT_LABELS[slot]}</span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
