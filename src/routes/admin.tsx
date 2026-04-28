@@ -28,7 +28,7 @@ type Prod = {
   id: string; name: string; description: string | null; price: number; image_url: string | null;
   image_size: string; stock_enabled: boolean; stock: number | null; expiry_days: number | null;
   category_id: string | null; categories?: { name: string } | null;
-  item_type: "normal" | "equipment"; equip_slot: EquipSlot | null;
+  item_type: "normal" | "equipment"; equip_slot: ProductEquipSlot | null;
 };
 type Salary = {
   id: string; user_id: string | null; group_id: string | null;
