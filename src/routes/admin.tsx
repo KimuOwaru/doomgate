@@ -246,27 +246,57 @@ function ProductsTab() {
 function SalariesTab() {
   const [list, setList] = useState<Salary[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [form, setForm] = useState({ user_id: "", amount: "", interval_days: "7" });
+  const [groups, setGroups] = useState<UGroup[]>([]);
+  const [form, setForm] = useState({ target_kind: "user" as "user" | "group", user_id: "", group_id: "", amount: "", interval_days: "7" });
   async function reload() {
-    const [s, u] = await Promise.all([listSalaries(), listUsers({ data: {} })]);
-    setList(s as Salary[]); setUsers(u as User[]);
+    const [s, u, g] = await Promise.all([listSalaries(), listUsers({ data: {} }), listUserGroups()]);
+    setList(s as Salary[]); setUsers(u as User[]); setGroups(g as UGroup[]);
   }
   useEffect(() => { void reload(); }, []);
   async function add() {
     try {
-      await upsertSalary({ data: { user_id: form.user_id, amount: Number(form.amount), interval_days: Number(form.interval_days), active: true } });
-      setForm({ user_id: "", amount: "", interval_days: "7" }); await reload();
+      await upsertSalary({ data: {
+        target_kind: form.target_kind,
+        user_id: form.target_kind === "user" ? form.user_id : null,
+        group_id: form.target_kind === "group" ? form.group_id : null,
+        amount: Number(form.amount), interval_days: Number(form.interval_days), active: true,
+      } });
+      setForm({ target_kind: form.target_kind, user_id: "", group_id: "", amount: "", interval_days: "7" });
+      await reload();
     } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
   }
   return (
     <div className="space-y-4 max-w-3xl">
       <Card className="p-4 grid sm:grid-cols-4 gap-3 items-end">
-        <div className="sm:col-span-2">
-          <Label>Usuário</Label>
-          <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
-            <SelectTrigger><SelectValue placeholder="Escolha" /></SelectTrigger>
-            <SelectContent>{users.map((u) => <SelectItem key={u.id} value={u.id}>@{u.username}</SelectItem>)}</SelectContent>
+        <div>
+          <Label>Alvo</Label>
+          <Select value={form.target_kind} onValueChange={(v) => setForm({ ...form, target_kind: v as "user" | "group" })}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="user">Usuário</SelectItem>
+              <SelectItem value="group">Grupo</SelectItem>
+            </SelectContent>
           </Select>
+        </div>
+        <div className="sm:col-span-3">
+          {form.target_kind === "user" ? (
+            <>
+              <Label>Usuário</Label>
+              <Select value={form.user_id} onValueChange={(v) => setForm({ ...form, user_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>{users.map((u) => <SelectItem key={u.id} value={u.id}>@{u.username}</SelectItem>)}</SelectContent>
+              </Select>
+            </>
+          ) : (
+            <>
+              <Label>Grupo de permissão</Label>
+              <Select value={form.group_id} onValueChange={(v) => setForm({ ...form, group_id: v })}>
+                <SelectTrigger><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>{groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">Cada membro do grupo recebe o valor.</p>
+            </>
+          )}
         </div>
         <div><Label>Valor</Label><Input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
         <div><Label>A cada (dias)</Label><Input type="number" min="1" value={form.interval_days} onChange={(e) => setForm({ ...form, interval_days: e.target.value })} /></div>
@@ -276,10 +306,20 @@ function SalariesTab() {
         {list.map((s) => (
           <div key={s.id} className="p-3 flex items-center gap-3">
             <div className="flex-1">
-              <div className="font-medium">@{s.profiles?.username}</div>
+              <div className="font-medium">
+                {s.user_id ? `@${s.profiles?.username ?? "?"}` : `🧑\u200d🤝\u200d🧑 ${s.user_groups?.name ?? "grupo"}`}
+              </div>
               <div className="text-xs text-muted-foreground">💰 {Number(s.amount).toFixed(2)} a cada {s.interval_days}d {s.active ? "" : "(inativo)"}</div>
             </div>
-            <Switch checked={s.active} onCheckedChange={async (v) => { await upsertSalary({ data: { id: s.id, user_id: s.user_id, amount: s.amount, interval_days: s.interval_days, active: v } }); await reload(); }} />
+            <Switch checked={s.active} onCheckedChange={async (v) => {
+              await upsertSalary({ data: {
+                id: s.id,
+                target_kind: s.user_id ? "user" : "group",
+                user_id: s.user_id, group_id: s.group_id,
+                amount: s.amount, interval_days: s.interval_days, active: v,
+              } });
+              await reload();
+            }} />
             <Button size="sm" variant="ghost" onClick={async () => { await deleteSalary({ data: { id: s.id } }); await reload(); }}><Trash2 className="h-4 w-4" /></Button>
           </div>
         ))}
