@@ -103,7 +103,7 @@ const ProductSchema = z.object({
   stock: z.coerce.number().int().min(0).nullable().optional(),
   expiry_days: z.coerce.number().int().min(0).nullable().optional(),
   item_type: z.enum(["normal", "equipment"]).default("normal"),
-  equip_slot: z.enum(EQUIP_SLOTS).nullable().optional(),
+  equip_slot: z.enum(PRODUCT_EQUIP_SLOTS).nullable().optional(),
 }).refine(
   (d) => d.item_type === "normal" ? !d.equip_slot : !!d.equip_slot,
   "Equipamento exige um slot; itens normais não devem ter slot"
