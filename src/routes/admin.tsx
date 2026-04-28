@@ -199,6 +199,27 @@ function ProductsTab() {
             <div className="flex items-center gap-2"><Switch checked={!!editing.stock_enabled} onCheckedChange={(v) => setEditing({ ...editing, stock_enabled: v })} /><Label>Controlar estoque</Label></div>
             {editing.stock_enabled && <div><Label>Estoque</Label><Input type="number" min="0" value={editing.stock ?? 0} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} /></div>}
             <div><Label>Validade (dias) — 0 = sem validade</Label><Input type="number" min="0" value={editing.expiry_days ?? 0} onChange={(e) => setEditing({ ...editing, expiry_days: Number(e.target.value) })} /></div>
+            <div>
+              <Label>Tipo do item</Label>
+              <Select value={editing.item_type ?? "normal"} onValueChange={(v) => setEditing({ ...editing, item_type: v as "normal" | "equipment", equip_slot: v === "equipment" ? (editing.equip_slot ?? "head") : null })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="normal">Normal</SelectItem>
+                  <SelectItem value="equipment">Equipamento</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {editing.item_type === "equipment" && (
+              <div>
+                <Label>Slot de equipamento</Label>
+                <Select value={editing.equip_slot ?? "head"} onValueChange={(v) => setEditing({ ...editing, equip_slot: v as EquipSlot })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {EQUIP_SLOTS.map((s) => <SelectItem key={s} value={s}>{SLOT_LABELS[s]}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <div className="flex gap-2"><Button onClick={save}>Salvar</Button><Button variant="outline" onClick={() => setEditing(null)}>Cancelar</Button></div>
         </Card>
