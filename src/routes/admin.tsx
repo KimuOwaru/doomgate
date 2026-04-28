@@ -135,7 +135,7 @@ function ProductsTab() {
   useEffect(() => { void reload(); }, []);
 
   function blank(): Partial<Prod> {
-    return { name: "", description: "", price: 0, image_url: null, image_size: "medium", stock_enabled: false, stock: 0, expiry_days: 0, category_id: null };
+    return { name: "", description: "", price: 0, image_url: null, image_size: "medium", stock_enabled: false, stock: 0, expiry_days: 0, category_id: null, item_type: "normal", equip_slot: null };
   }
 
   async function save() {
@@ -152,6 +152,8 @@ function ProductsTab() {
         stock_enabled: !!editing.stock_enabled,
         stock: editing.stock_enabled ? Number(editing.stock ?? 0) : null,
         expiry_days: Number(editing.expiry_days) > 0 ? Number(editing.expiry_days) : null,
+        item_type: (editing.item_type ?? "normal") as "normal" | "equipment",
+        equip_slot: editing.item_type === "equipment" ? (editing.equip_slot ?? null) : null,
       } });
       toast.success("Salvo"); setEditing(null); await reload();
     } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
