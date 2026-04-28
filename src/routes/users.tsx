@@ -6,7 +6,9 @@ import {
   listProducts, listCategories, listUserGroups, upsertUserGroup, deleteUserGroup,
   setUserGroupMembership, getUserMemberships,
   adminCreateUser, adminUpdateUser, adminSetPassword,
+  listEquipped, type EquipSlot,
 } from "@/lib/api.functions";
+import { SLOT_LABELS } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,7 @@ type Cat = { id: string; name: string };
 type Prod = { id: string; name: string };
 type Group = { id: string; name: string; allowed_category_ids: string[]; manage_category_ids: string[]; can_chat: boolean; can_buy: boolean };
 type Inv = { id: string; quantity: number; expires_at: string | null; products: { name: string } | null };
+type Equipped = { id: string; slot: EquipSlot; expires_at: string | null; products: { name: string; image_url: string | null } | null };
 
 function UsersPage() {
   const { user } = useAuth();
@@ -55,6 +58,7 @@ function UsersTab() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [memberships, setMemberships] = useState<string[]>([]);
   const [inv, setInv] = useState<Inv[]>([]);
+  const [equipped, setEquipped] = useState<Equipped[]>([]);
   const [prods, setProds] = useState<Prod[]>([]);
   const [adj, setAdj] = useState({ product: "", delta: "" });
   const [creditDelta, setCreditDelta] = useState("");
@@ -71,8 +75,12 @@ function UsersTab() {
     setSelected(u);
     setEditForm({ account_type: u.account_type, roblox_username: u.roblox_username ?? "", roblox_bank: u.roblox_bank ?? "", display_name: u.display_name ?? "" });
     setPwd("");
-    const [m, i] = await Promise.all([getUserMemberships({ data: { user_id: u.id } }), listInventory({ data: { user_id: u.id } })]);
-    setMemberships(m as string[]); setInv(i as Inv[]);
+    const [m, i, eq] = await Promise.all([
+      getUserMemberships({ data: { user_id: u.id } }),
+      listInventory({ data: { user_id: u.id } }),
+      listEquipped({ data: { user_id: u.id } }),
+    ]);
+    setMemberships(m as string[]); setInv(i as Inv[]); setEquipped(eq as Equipped[]);
   }
 
   async function adjustCredits() {
