@@ -6,9 +6,9 @@ import {
   listCategories, createCategory, deleteCategory,
   listProducts, upsertProduct, deleteProduct,
   listSalaries, upsertSalary, deleteSalary, listUsers, listUserGroups,
-  EQUIP_SLOTS, type EquipSlot,
+  PRODUCT_EQUIP_SLOTS, type ProductEquipSlot,
 } from "@/lib/api.functions";
-import { SLOT_LABELS } from "@/lib/equip";
+import { PRODUCT_SLOT_LABELS } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
