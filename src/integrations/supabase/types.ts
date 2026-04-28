@@ -937,6 +937,7 @@ export type Database = {
         | "hand_right"
         | "tool_1"
         | "tool_2"
+        | "tool"
       item_type: "normal" | "equipment"
       tax_charge_status: "pending" | "paid" | "overdue"
       trade_status:
@@ -1091,6 +1092,7 @@ export const Constants = {
         "hand_right",
         "tool_1",
         "tool_2",
+        "tool",
       ],
       item_type: ["normal", "equipment"],
       tax_charge_status: ["pending", "paid", "overdue"],
