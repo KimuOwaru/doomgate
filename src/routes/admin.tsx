@@ -5,7 +5,8 @@ import {
   getSiteSettings, updateSiteSettings,
   listCategories, createCategory, deleteCategory,
   listProducts, upsertProduct, deleteProduct,
-  listSalaries, upsertSalary, deleteSalary, listUsers,
+  listSalaries, upsertSalary, deleteSalary, listUsers, listUserGroups,
+  EQUIP_SLOTS, type EquipSlot,
 } from "@/lib/api.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,16 @@ type Prod = {
   id: string; name: string; description: string | null; price: number; image_url: string | null;
   image_size: string; stock_enabled: boolean; stock: number | null; expiry_days: number | null;
   category_id: string | null; categories?: { name: string } | null;
+  item_type: "normal" | "equipment"; equip_slot: EquipSlot | null;
 };
-type Salary = { id: string; user_id: string; amount: number; interval_days: number; active: boolean; profiles?: { username: string } | null };
+type Salary = {
+  id: string; user_id: string | null; group_id: string | null;
+  amount: number; interval_days: number; active: boolean;
+  profiles?: { username: string } | null;
+  user_groups?: { name: string } | null;
+};
 type User = { id: string; username: string };
+type UGroup = { id: string; name: string };
 
 function AdminPage() {
   const { user } = useAuth();
