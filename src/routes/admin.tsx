@@ -213,10 +213,10 @@ function ProductsTab() {
             {editing.item_type === "equipment" && (
               <div>
                 <Label>Slot de equipamento</Label>
-                <Select value={editing.equip_slot ?? "head"} onValueChange={(v) => setEditing({ ...editing, equip_slot: v as EquipSlot })}>
+                <Select value={editing.equip_slot ?? "head"} onValueChange={(v) => setEditing({ ...editing, equip_slot: v as ProductEquipSlot })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {EQUIP_SLOTS.map((s) => <SelectItem key={s} value={s}>{SLOT_LABELS[s]}</SelectItem>)}
+                    {PRODUCT_EQUIP_SLOTS.map((s) => <SelectItem key={s} value={s}>{PRODUCT_SLOT_LABELS[s]}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
