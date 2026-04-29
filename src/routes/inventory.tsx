@@ -88,7 +88,10 @@ function PocketTab() {
   );
 }
 
-type DragState = { inventory_id: string; productSlot: ProductEquipSlot; targets: EquipSlot[] } | null;
+type DragState =
+  | { source: "pocket"; inventory_id: string; productSlot: ProductEquipSlot; targets: EquipSlot[] }
+  | { source: "slot"; fromSlot: EquipSlot; productSlot: ProductEquipSlot; targets: EquipSlot[] }
+  | null;
 
 function EquipmentTab() {
   const [pocket, setPocket] = useState<InvRow[]>([]);
