@@ -254,13 +254,11 @@ function OverdueTab() {
   useEffect(() => { listAllUsernames().then((r) => setUsernames(r as string[])); }, []);
 
   async function downloadByUsername() {
-    const u = query.trim().toLowerCase();
+    const u = query.trim();
     if (!u) return;
     try {
-      const { findProfileIdByUsername } = await import("@/lib/history.functions");
       const id = await findProfileIdByUsername({ data: { username: u } });
       if (!id) { toast.error("Usuário não encontrado"); return; }
-      const { exportUserHistory } = await import("@/lib/history.functions");
       const r = await exportUserHistory({ data: { user_id: id } });
       const blob = new Blob([r.content], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
