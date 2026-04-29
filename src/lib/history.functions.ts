@@ -22,6 +22,14 @@ export const canExportHistory = createServerFn({ method: "GET" }).handler(async 
   try { await requireExporter(); return true; } catch { return false; }
 });
 
+export const findProfileIdByUsername = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ username: z.string().trim().min(1).max(64) }).parse(input))
+  .handler(async ({ data }) => {
+    await requireExporter();
+    const { data: row } = await sb.from("profiles").select("id").ilike("username", data.username).maybeSingle();
+    return row?.id ?? null;
+  });
+
 export const exportUserHistory = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ user_id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
