@@ -204,7 +204,12 @@ function UsersTab() {
                 <div className="text-lg font-semibold">@{selected.username}</div>
                 <div className="text-xs text-muted-foreground">{selected.account_type}{selected.account_type === "personal" && selected.roblox_username && ` · roblox: ${selected.roblox_username}`}{selected.account_type === "corporate" && selected.roblox_bank && ` · bank: ${selected.roblox_bank}`}</div>
               </div>
-              <Badge variant="secondary">💰 {Number(selected.credits).toFixed(2)}</Badge>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => downloadHistory(selected.id)} title="Baixar histórico (.txt)">
+                  <Download className="h-4 w-4 mr-1" /> Histórico
+                </Button>
+                <Badge variant="secondary">💰 {Number(selected.credits).toFixed(2)}</Badge>
+              </div>
             </div>
             <div className="flex items-end gap-2">
               <div className="flex-1"><Label>Ajustar saldo (+/-)</Label><Input type="number" step="0.01" value={creditDelta} onChange={(e) => setCreditDelta(e.target.value)} /></div>
