@@ -8,6 +8,7 @@ import {
   adminCreateUser, adminUpdateUser, adminSetPassword,
   listEquipped, type EquipSlot,
 } from "@/lib/api.functions";
+import { exportUserHistory } from "@/lib/history.functions";
 import { SLOT_LABELS } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
