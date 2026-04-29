@@ -4,6 +4,7 @@ import {
   myTaxCharges, payTax, isTaxManager, listTaxes, upsertTax, deleteTax,
   listOverdueCharges, listAllUsernames,
 } from "@/lib/taxes.functions";
+import { exportUserHistory, findProfileIdByUsername } from "@/lib/history.functions";
 import { listUserGroups } from "@/lib/api.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
