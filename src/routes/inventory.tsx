@@ -112,13 +112,28 @@ function EquipmentTab() {
   const equippedBySlot = new Map<EquipSlot, EquippedRow>();
   equipped.forEach((e) => equippedBySlot.set(e.slot, e));
 
-  async function doEquip(inventory_id: string) {
-    try { await equipItem({ data: { inventory_id } }); await reload(); }
+  async function doEquip(inventory_id: string, target_slot?: EquipSlot) {
+    try { await equipItem({ data: { inventory_id, target_slot: target_slot ?? null } }); await reload(); }
     catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Erro"); }
   }
   async function doUnequip(slot: EquipSlot) {
     try { await unequipItem({ data: { slot } }); await reload(); }
     catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Erro"); }
+  }
+  // Mover de um slot para outro: desequipa origem e equipa o que veio dela em destino
+  async function moveEquipped(fromSlot: EquipSlot, toSlot: EquipSlot) {
+    if (fromSlot === toSlot) return;
+    const src = equipped.find((e) => e.slot === fromSlot);
+    if (!src) return;
+    try {
+      await unequipItem({ data: { slot: fromSlot } });
+      // Após desequipar, o item vai pro inventário; achar o stack mais recente desse produto.
+      const refreshed = (await listInventory({ data: {} })) as InvRow[];
+      const stack = refreshed.find((r) => r.product_id === src.product_id);
+      if (!stack) throw new Error("Item desapareceu");
+      await equipItem({ data: { inventory_id: stack.id, target_slot: toSlot } });
+      await reload();
+    } catch (err: unknown) { toast.error(err instanceof Error ? err.message : "Erro"); }
   }
 
   if (loading) return <div className="text-center text-muted-foreground py-12">Carregando...</div>;
