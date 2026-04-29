@@ -8,6 +8,7 @@ import {
   adminCreateUser, adminUpdateUser, adminSetPassword,
   listEquipped, type EquipSlot,
 } from "@/lib/api.functions";
+import { exportUserHistory } from "@/lib/history.functions";
 import { SLOT_LABELS } from "@/lib/equip";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,18 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save } from "lucide-react";
+import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save, Download } from "lucide-react";
+
+async function downloadHistory(userId: string) {
+  try {
+    const r = await exportUserHistory({ data: { user_id: userId } });
+    const blob = new Blob([r.content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = r.filename; document.body.appendChild(a); a.click();
+    a.remove(); URL.revokeObjectURL(url);
+  } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+}
 
 export const Route = createFileRoute("/users")({ component: UsersPage });
 
@@ -192,7 +204,12 @@ function UsersTab() {
                 <div className="text-lg font-semibold">@{selected.username}</div>
                 <div className="text-xs text-muted-foreground">{selected.account_type}{selected.account_type === "personal" && selected.roblox_username && ` · roblox: ${selected.roblox_username}`}{selected.account_type === "corporate" && selected.roblox_bank && ` · bank: ${selected.roblox_bank}`}</div>
               </div>
-              <Badge variant="secondary">💰 {Number(selected.credits).toFixed(2)}</Badge>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => downloadHistory(selected.id)} title="Baixar histórico (.txt)">
+                  <Download className="h-4 w-4 mr-1" /> Histórico
+                </Button>
+                <Badge variant="secondary">💰 {Number(selected.credits).toFixed(2)}</Badge>
+              </div>
             </div>
             <div className="flex items-end gap-2">
               <div className="flex-1"><Label>Ajustar saldo (+/-)</Label><Input type="number" step="0.01" value={creditDelta} onChange={(e) => setCreditDelta(e.target.value)} /></div>

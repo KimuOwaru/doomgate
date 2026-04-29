@@ -522,10 +522,17 @@ export const listEquipped = createServerFn({ method: "POST" })
   });
 
 export const equipItem = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ inventory_id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({
+    inventory_id: z.string().uuid(),
+    target_slot: z.enum(EQUIP_SLOTS).nullable().optional(),
+  }).parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUser();
-    const { error } = await sb.rpc("equip_item", { _user_id: userId, _inventory_id: data.inventory_id });
+    const { error } = await sb.rpc("equip_item", {
+      _user_id: userId,
+      _inventory_id: data.inventory_id,
+      _target_slot: data.target_slot ?? null,
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });

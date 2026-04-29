@@ -770,23 +770,45 @@ export type Database = {
         }
         Returns: string
       }
-      equip_item: {
-        Args: { _inventory_id: string; _user_id: string }
-        Returns: {
-          equipped_at: string
-          expires_at: string | null
-          id: string
-          product_id: string
-          slot: Database["public"]["Enums"]["equip_slot"]
-          user_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "equipped_items"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      equip_item:
+        | {
+            Args: { _inventory_id: string; _user_id: string }
+            Returns: {
+              equipped_at: string
+              expires_at: string | null
+              id: string
+              product_id: string
+              slot: Database["public"]["Enums"]["equip_slot"]
+              user_id: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "equipped_items"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              _inventory_id: string
+              _target_slot?: Database["public"]["Enums"]["equip_slot"]
+              _user_id: string
+            }
+            Returns: {
+              equipped_at: string
+              expires_at: string | null
+              id: string
+              product_id: string
+              slot: Database["public"]["Enums"]["equip_slot"]
+              user_id: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "equipped_items"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       execute_trade: {
         Args: { _trade_id: string }
         Returns: {

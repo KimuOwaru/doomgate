@@ -4,6 +4,7 @@ import {
   myTaxCharges, payTax, isTaxManager, listTaxes, upsertTax, deleteTax,
   listOverdueCharges, listAllUsernames,
 } from "@/lib/taxes.functions";
+import { exportUserHistory, findProfileIdByUsername } from "@/lib/history.functions";
 import { listUserGroups } from "@/lib/api.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -247,21 +248,52 @@ function ManageTab() {
 
 function OverdueTab() {
   const [list, setList] = useState<Charge[]>([]);
+  const [query, setQuery] = useState("");
+  const [usernames, setUsernames] = useState<string[]>([]);
   useEffect(() => { listOverdueCharges().then((r) => setList(r as Charge[])); }, []);
+  useEffect(() => { listAllUsernames().then((r) => setUsernames(r as string[])); }, []);
+
+  async function downloadByUsername() {
+    const u = query.trim();
+    if (!u) return;
+    try {
+      const id = await findProfileIdByUsername({ data: { username: u } });
+      if (!id) { toast.error("Usuário não encontrado"); return; }
+      const r = await exportUserHistory({ data: { user_id: id } });
+      const blob = new Blob([r.content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = r.filename; document.body.appendChild(a); a.click();
+      a.remove(); URL.revokeObjectURL(url);
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+  }
+
   return (
-    <Card className="divide-y divide-border">
-      {list.length === 0 ? (
-        <div className="p-8 text-center text-muted-foreground">Nenhum imposto atrasado 🎉</div>
-      ) : list.map((c) => (
-        <div key={c.id} className="p-3 flex items-center gap-3 bg-destructive/5">
-          <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
-          <div className="flex-1 min-w-0">
-            <div className="font-medium">{c.tax_definitions?.name} — @{c.profiles?.username}</div>
-            <div className="text-xs text-muted-foreground">Venceu em {new Date(c.due_at).toLocaleString()}</div>
-          </div>
-          <div className="text-destructive font-bold">💰 {Number(c.amount).toFixed(2)}</div>
+    <div className="space-y-3">
+      <Card className="p-3 flex flex-col sm:flex-row gap-2 sm:items-end">
+        <div className="flex-1">
+          <Label className="text-xs">Baixar histórico de movimentação (.txt)</Label>
+          <Input list="usernames-list" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="@usuario" />
+          <datalist id="usernames-list">
+            {usernames.map((u) => <option key={u} value={u} />)}
+          </datalist>
         </div>
-      ))}
-    </Card>
+        <Button onClick={downloadByUsername}>Baixar</Button>
+      </Card>
+      <Card className="divide-y divide-border">
+        {list.length === 0 ? (
+          <div className="p-8 text-center text-muted-foreground">Nenhum imposto atrasado 🎉</div>
+        ) : list.map((c) => (
+          <div key={c.id} className="p-3 flex items-center gap-3 bg-destructive/5">
+            <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div className="font-medium">{c.tax_definitions?.name} — @{c.profiles?.username}</div>
+              <div className="text-xs text-muted-foreground">Venceu em {new Date(c.due_at).toLocaleString()}</div>
+            </div>
+            <div className="text-destructive font-bold">💰 {Number(c.amount).toFixed(2)}</div>
+          </div>
+        ))}
+      </Card>
+    </div>
   );
 }
