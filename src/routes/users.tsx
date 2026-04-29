@@ -20,7 +20,18 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save } from "lucide-react";
+import { Search, Trash2, Plus, ShieldCheck, Package, KeyRound, UserPlus, Save, Download } from "lucide-react";
+
+async function downloadHistory(userId: string) {
+  try {
+    const r = await exportUserHistory({ data: { user_id: userId } });
+    const blob = new Blob([r.content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = r.filename; document.body.appendChild(a); a.click();
+    a.remove(); URL.revokeObjectURL(url);
+  } catch (e: unknown) { toast.error(e instanceof Error ? e.message : "Erro"); }
+}
 
 export const Route = createFileRoute("/users")({ component: UsersPage });
 
