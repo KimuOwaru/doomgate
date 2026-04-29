@@ -224,18 +224,21 @@ function EquipmentTab() {
 }
 
 function AvatarGrid({
-  equippedBySlot, dragging, onDrop, onUnequip,
+  equippedBySlot, dragging, onDrop, onUnequip, onSlotDragStart, onSlotDragEnd,
 }: {
   equippedBySlot: Map<EquipSlot, EquippedRow>;
   dragging: DragState;
   onDrop: (slot: EquipSlot) => void;
   onUnequip: (slot: EquipSlot) => void;
+  onSlotDragStart: (slot: EquipSlot, eq: EquippedRow) => void;
+  onSlotDragEnd: () => void;
 }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {SLOT_LAYOUT.map(({ slot, row, col }) => {
         const eq = equippedBySlot.get(slot);
-        const isHighlighted = !!dragging && dragging.targets.includes(slot);
+        const isHighlighted = !!dragging && dragging.targets.includes(slot) &&
+          !(dragging.source === "slot" && dragging.fromSlot === slot);
         return (
           <div
             key={slot}
@@ -248,11 +251,22 @@ function AvatarGrid({
             }`}
           >
             {eq ? (
-              <button onClick={() => onUnequip(slot)} title={`${eq.products?.name ?? "Item"} — clique para desequipar`} className="w-full h-full flex flex-col items-center justify-center group">
+              <div
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", slot);
+                  onSlotDragStart(slot, eq);
+                }}
+                onDragEnd={onSlotDragEnd}
+                onDoubleClick={() => onUnequip(slot)}
+                title={`${eq.products?.name ?? "Item"} — arraste para mover ou para o bolso, ou clique 2x para desequipar`}
+                className="w-full h-full flex flex-col items-center justify-center cursor-grab active:cursor-grabbing"
+              >
                 {eq.products?.image_url
                   ? <img src={eq.products.image_url} alt={eq.products.name} className="w-full h-full object-cover rounded pointer-events-none" />
                   : <Package2 className="h-6 w-6 text-muted-foreground/60" />}
-              </button>
+              </div>
             ) : (
               <span className="text-[10px] text-muted-foreground leading-tight pointer-events-none">{SLOT_LABELS[slot]}</span>
             )}
