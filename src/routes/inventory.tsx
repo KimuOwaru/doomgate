@@ -143,8 +143,18 @@ function EquipmentTab() {
 
   return (
     <div className="grid lg:grid-cols-[1fr_360px] gap-4">
-      {/* Bolso (só itens equipáveis) */}
-      <Card className="p-4 space-y-3">
+      {/* Bolso (só itens equipáveis) — também aceita drop para desequipar */}
+      <Card
+        className="p-4 space-y-3"
+        onDragOver={(e) => { if (dragging?.source === "slot") { e.preventDefault(); e.dataTransfer.dropEffect = "move"; } }}
+        onDrop={(e) => {
+          if (dragging?.source === "slot") {
+            e.preventDefault();
+            doUnequip(dragging.fromSlot);
+          }
+          setDragging(null);
+        }}
+      >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold">Bolso — equipamentos</h3>
           <Badge variant="outline">{equippable.length}</Badge>
@@ -163,7 +173,7 @@ function EquipmentTab() {
                   onDragStart={(e) => {
                     e.dataTransfer.effectAllowed = "move";
                     e.dataTransfer.setData("text/plain", r.id);
-                    setDragging({ inventory_id: r.id, productSlot, targets });
+                    setDragging({ source: "pocket", inventory_id: r.id, productSlot, targets });
                   }}
                   onDragEnd={() => setDragging(null)}
                   onDoubleClick={() => doEquip(r.id)}
@@ -182,7 +192,7 @@ function EquipmentTab() {
             })}
           </div>
         )}
-        <p className="text-xs text-muted-foreground">Dica: arraste para o slot correspondente do avatar ao lado, ou dê duplo-clique para equipar automaticamente.</p>
+        <p className="text-xs text-muted-foreground">Dica: arraste para o slot do avatar. Para desequipar, arraste o item de volta para o bolso (ou clique no slot).</p>
       </Card>
 
       {/* Avatar */}
@@ -191,9 +201,18 @@ function EquipmentTab() {
         <AvatarGrid
           equippedBySlot={equippedBySlot}
           dragging={dragging}
+          onSlotDragStart={(slot, eq) => {
+            const productSlot = (eq.products?.equip_slot ?? slot) as ProductEquipSlot;
+            const targets = physicalSlotsFor(productSlot);
+            setDragging({ source: "slot", fromSlot: slot, productSlot, targets });
+          }}
+          onSlotDragEnd={() => setDragging(null)}
           onDrop={(slot) => {
-            if (dragging && dragging.targets.includes(slot)) {
-              doEquip(dragging.inventory_id);
+            if (!dragging) return;
+            if (dragging.source === "pocket" && dragging.targets.includes(slot)) {
+              doEquip(dragging.inventory_id, slot);
+            } else if (dragging.source === "slot" && dragging.targets.includes(slot) && dragging.fromSlot !== slot) {
+              moveEquipped(dragging.fromSlot, slot);
             }
             setDragging(null);
           }}
