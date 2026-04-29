@@ -48,7 +48,9 @@ export const SLOT_LAYOUT: { slot: EquipSlot; row: number; col: number }[] = [
 ];
 
 // Slots físicos que aceitam um produto com determinado slot lógico
-export function physicalSlotsFor(productSlot: ProductEquipSlot): EquipSlot[] {
-  if (productSlot === "tool") return ["tool_1", "tool_2"];
+export function physicalSlotsFor(productSlot: ProductEquipSlot | EquipSlot): EquipSlot[] {
+  if (productSlot === "tool" || productSlot === "tool_1" || productSlot === "tool_2") {
+    return ["tool_1", "tool_2"];
+  }
   return [productSlot as EquipSlot];
 }
