@@ -12,8 +12,8 @@ export const SLOT_LABELS: Record<EquipSlot, string> = {
   legs: "Calça",
   hand_left: "Mão esquerda",
   hand_right: "Mão direita",
-  tool_1: "Ferramenta 1",
-  tool_2: "Ferramenta 2",
+  tool_1: "Ferramenta",
+  tool_2: "Ferramenta",
 };
 
 // Labels dos tipos de slot que o admin escolhe ao criar produto
